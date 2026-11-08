@@ -105,8 +105,12 @@ public class SpendPanel extends JPanel {
         String ymSel = (String) model.getValueAt(row, 0);
         if (JOptionPane.showConfirmDialog(this, "确认删除 " + ymSel + " 的支出记录?", "确认", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION)
             return;
-        service.delete(ymSel);
-        load();
-        refreshTotal.run();
+        try {
+            service.delete(ymSel);
+            load();
+            refreshTotal.run();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

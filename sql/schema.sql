@@ -49,5 +49,5 @@ CREATE TABLE IF NOT EXISTS monthly_spend (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 种子数据：默认管理员 + 常用分类
-INSERT INTO user(username, password) VALUES ('admin', '123456');
-INSERT INTO category(name) VALUES ('影音'), ('音乐'), ('学习'), ('工具'), ('健身');
+INSERT IGNORE INTO user(username, password) VALUES ('admin', '123456');
+INSERT IGNORE INTO category(name) VALUES ('影音'), ('音乐'), ('学习'), ('工具'), ('健身');

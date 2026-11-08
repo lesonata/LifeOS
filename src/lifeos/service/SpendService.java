@@ -16,7 +16,8 @@ public class SpendService {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("月份格式应为 yyyy-MM");
         }
-        if (amount < 0) throw new IllegalArgumentException("金额不能为负");
+        if (!Double.isFinite(amount) || amount < 0)
+            throw new IllegalArgumentException("金额必须是有限的非负数");
         dao.upsert(ym, amount, note == null ? "" : note);
     }
 

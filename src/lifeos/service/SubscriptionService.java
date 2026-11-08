@@ -18,9 +18,11 @@ public class SubscriptionService {
     }
 
     private void validate(Subscription s) {
+        if (s == null)
+            throw new IllegalArgumentException("订阅信息不能为空");
         if (s.getName() == null || s.getName().trim().isEmpty())
             throw new IllegalArgumentException("订阅名称不能为空");
-        if (s.getPrice() <= 0)
+        if (!Double.isFinite(s.getPrice()) || s.getPrice() <= 0)
             throw new IllegalArgumentException("价格必须大于 0");
         if (s.getCycle() == null)
             throw new IllegalArgumentException("请选择付费周期");

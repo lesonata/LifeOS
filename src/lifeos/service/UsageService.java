@@ -18,6 +18,7 @@ public class UsageService {
     // 新增带日期/时长的记录。
     public void addRecord(int subscriptionId, LocalDate date, int duration) {
         if (date == null) throw new IllegalArgumentException("日期不能为空");
+        if (date.isAfter(LocalDate.now())) throw new IllegalArgumentException("使用日期不能晚于今天");
         if (duration < 0) throw new IllegalArgumentException("时长不能为负");
         dao.insert(subscriptionId, date, duration);
     }
@@ -25,6 +26,7 @@ public class UsageService {
     // 编辑某条记录的日期/时长。
     public void update(UsageRecord r) {
         if (r.getUseDate() == null) throw new IllegalArgumentException("日期不能为空");
+        if (r.getUseDate().isAfter(LocalDate.now())) throw new IllegalArgumentException("使用日期不能晚于今天");
         if (r.getDuration() < 0) throw new IllegalArgumentException("时长不能为负");
         dao.update(r.getId(), r.getUseDate(), r.getDuration());
     }
