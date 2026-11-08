@@ -13,7 +13,7 @@ import java.util.Properties;
 // 仓库中只提供 db.properties.example 占位示例；克隆后复制并填本机密码即可运行。
 public class DBUtil {
     private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost/lifeos?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=GMT";
+        "jdbc:mysql://localhost/lifeos?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai";
 
     private static final String URL;
     private static final String USER;

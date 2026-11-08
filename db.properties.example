@@ -1,5 +1,5 @@
 # 示例配置：克隆仓库后复制本文件为 db.properties 并填写本机 MySQL 密码
 # cp db.properties.example db.properties
-url=jdbc:mysql://localhost/lifeos?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=GMT
+url=jdbc:mysql://localhost/lifeos?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
 user=root
 password=YOUR_PASSWORD

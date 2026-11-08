@@ -1,6 +1,8 @@
 package lifeos.util;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import lifeos.model.Cycle;
 
 // 模块负责人：组长（日期边界 / 续费推算）
@@ -20,5 +22,14 @@ public class DateUtil {
             d = plusCycle(d, c);
         }
         return d;
+    }
+
+    // 生成 [from, to] 区间内某订阅的全部续费日（统计/预测共用，成员B 调用）。
+    public static List<LocalDate> renewals(LocalDate start, Cycle c, LocalDate from, LocalDate to) {
+        List<LocalDate> out = new ArrayList<>();
+        for (LocalDate d = start; !d.isAfter(to); d = plusCycle(d, c)) {
+            if (!d.isBefore(from)) out.add(d);
+        }
+        return out;
     }
 }

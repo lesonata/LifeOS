@@ -7,9 +7,13 @@ import java.awt.GridLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import lifeos.model.Subscription;
 import lifeos.model.User;
+import lifeos.service.ReminderService;
 import lifeos.service.SubscriptionService;
 
 // 模块负责人：成员B（主窗口 / 左导航 + 右内容布局）
@@ -46,8 +50,16 @@ public class MainFrame extends JFrame {
         nav.setPreferredSize(new java.awt.Dimension(150, 0));
         JButton bSub = UiTheme.navButton("订阅管理");
         JButton bCat = UiTheme.navButton("分类管理");
+        JButton bUsage = UiTheme.navButton("使用记录");
+        JButton bSpend = UiTheme.navButton("月度支出");
+        JButton bStats = UiTheme.navButton("费用统计");
+        JButton bRemind = UiTheme.navButton("续费提醒");
         nav.add(bSub);
         nav.add(bCat);
+        nav.add(bUsage);
+        nav.add(bSpend);
+        nav.add(bStats);
+        nav.add(bRemind);
         add(nav, BorderLayout.WEST);
 
         // 右侧内容（卡片切换）
@@ -55,12 +67,33 @@ public class MainFrame extends JFrame {
         Runnable refreshTotal = this::refreshTotal;
         content.add(new SubscriptionPanel(refreshTotal), "sub");
         content.add(new CategoryPanel(), "cat");
+        content.add(new UsagePanel(), "usage");
+        content.add(new SpendPanel(), "spend");
+        content.add(new StatsPanel(), "stats");
+        content.add(new ReminderPanel(), "remind");
         add(content, BorderLayout.CENTER);
 
         bSub.addActionListener(e -> cards.show(content, "sub"));
         bCat.addActionListener(e -> cards.show(content, "cat"));
+        bUsage.addActionListener(e -> cards.show(content, "usage"));
+        bSpend.addActionListener(e -> cards.show(content, "spend"));
+        bStats.addActionListener(e -> cards.show(content, "stats"));
+        bRemind.addActionListener(e -> cards.show(content, "remind"));
 
         refreshTotal();
+        showReminderPopup();
+    }
+
+    // 登录时弹窗提示 7 天内到期订阅（成员B）。
+    private void showReminderPopup() {
+        SwingUtilities.invokeLater(() -> {
+            java.util.List<Subscription> due = new ReminderService().upcoming(7);
+            if (due.isEmpty()) return;
+            StringBuilder sb = new StringBuilder("以下订阅将在 7 天内续费:\n");
+            for (Subscription s : due)
+                sb.append("  ").append(s.getName()).append("  ").append(s.getNextRenewal()).append("\n");
+            JOptionPane.showMessageDialog(this, sb.toString(), "续费提醒", JOptionPane.WARNING_MESSAGE);
+        });
     }
 
     private void refreshTotal() {
