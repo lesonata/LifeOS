@@ -26,6 +26,8 @@ public class MainFrame extends JFrame {
     private final SubscriptionService subService = new SubscriptionService();
     private final SpendService spendService = new SpendService();
     private final UsagePanel usagePanel = new UsagePanel();
+    private final ValuePanel valuePanel = new ValuePanel();
+    private final PredictionPanel predictionPanel = new PredictionPanel();
 
     public MainFrame(User user) {
         super("LifeOS - 个人数字服务与订阅价值分析系统");
@@ -58,12 +60,18 @@ public class MainFrame extends JFrame {
         JButton bSpend = UiTheme.navButton("月度支出");
         JButton bStats = UiTheme.navButton("费用统计");
         JButton bRemind = UiTheme.navButton("续费提醒");
+        JButton bCharts = UiTheme.navButton("图表");
+        JButton bValue = UiTheme.navButton("价值分析");
+        JButton bPred = UiTheme.navButton("预测对比");
         nav.add(bSub);
         nav.add(bCat);
         nav.add(bUsage);
         nav.add(bSpend);
         nav.add(bStats);
         nav.add(bRemind);
+        nav.add(bCharts);
+        nav.add(bValue);
+        nav.add(bPred);
         add(nav, BorderLayout.WEST);
 
         // 右侧内容（卡片切换）
@@ -75,6 +83,9 @@ public class MainFrame extends JFrame {
         content.add(new SpendPanel(refreshTotal), "spend");
         content.add(new StatsPanel(), "stats");
         content.add(new ReminderPanel(), "remind");
+        content.add(new ChartsPanel(), "charts");
+        content.add(valuePanel, "value");
+        content.add(predictionPanel, "pred");
         add(content, BorderLayout.CENTER);
 
         bSub.addActionListener(e -> cards.show(content, "sub"));
@@ -83,6 +94,9 @@ public class MainFrame extends JFrame {
         bSpend.addActionListener(e -> cards.show(content, "spend"));
         bStats.addActionListener(e -> cards.show(content, "stats"));
         bRemind.addActionListener(e -> cards.show(content, "remind"));
+        bCharts.addActionListener(e -> cards.show(content, "charts"));
+        bValue.addActionListener(e -> { valuePanel.refresh(); cards.show(content, "value"); });
+        bPred.addActionListener(e -> { predictionPanel.refresh(); cards.show(content, "pred"); });
 
         refreshTotal();
         showReminderPopup();
