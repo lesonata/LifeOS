@@ -117,6 +117,6 @@ public class MainFrame extends JFrame {
     private void refreshTotal() {
         Double actual = spendService.currentActual();
         double total = actual != null ? actual : subService.monthlyTotal();
-        totalLabel.setText(String.format("%s 总支出 ¥ %.2f", YearMonth.now(), total));
+        totalLabel.setText(String.format("%s 总支出(截止目前) ¥ %.2f", YearMonth.now(), total));
     }
 }

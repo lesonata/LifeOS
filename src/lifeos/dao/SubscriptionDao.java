@@ -23,6 +23,7 @@ public class SubscriptionDao {
         s.setCycle(Cycle.fromName(rs.getString("cycle")));
         s.setStartDate(rs.getDate("start_date").toLocalDate());
         s.setNextRenewal(rs.getDate("next_renewal").toLocalDate());
+        s.setEndDate(rs.getDate("end_date") == null ? null : rs.getDate("end_date").toLocalDate());
         s.setActive(rs.getInt("active") == 1);
         return s;
     }
@@ -42,8 +43,8 @@ public class SubscriptionDao {
     }
 
     public void insert(Subscription s) {
-        String sql = "INSERT INTO subscription(name,category_id,price,cycle,start_date,next_renewal,active) "
-                   + "VALUES (?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO subscription(name,category_id,price,cycle,start_date,next_renewal,end_date,active) "
+                   + "VALUES (?,?,?,?,?,?,?,?)";
         try (Connection c = DBUtil.get();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, s.getName());
@@ -52,7 +53,8 @@ public class SubscriptionDao {
             ps.setString(4, s.getCycle().name());
             ps.setDate(5, Date.valueOf(s.getStartDate()));
             ps.setDate(6, Date.valueOf(s.getNextRenewal()));
-            ps.setInt(7, s.isActive() ? 1 : 0);
+            ps.setDate(7, s.getEndDate() == null ? null : Date.valueOf(s.getEndDate()));
+            ps.setInt(8, s.isActive() ? 1 : 0);
             ps.executeUpdate();
         } catch (Exception e) {
             throw new RuntimeException("新增订阅失败: " + e.getMessage(), e);
@@ -60,7 +62,7 @@ public class SubscriptionDao {
     }
 
     public void update(Subscription s) {
-        String sql = "UPDATE subscription SET name=?,category_id=?,price=?,cycle=?,start_date=?,next_renewal=?,active=? "
+        String sql = "UPDATE subscription SET name=?,category_id=?,price=?,cycle=?,start_date=?,next_renewal=?,end_date=?,active=? "
                    + "WHERE id=?";
         try (Connection c = DBUtil.get();
              PreparedStatement ps = c.prepareStatement(sql)) {
@@ -70,8 +72,9 @@ public class SubscriptionDao {
             ps.setString(4, s.getCycle().name());
             ps.setDate(5, Date.valueOf(s.getStartDate()));
             ps.setDate(6, Date.valueOf(s.getNextRenewal()));
-            ps.setInt(7, s.isActive() ? 1 : 0);
-            ps.setInt(8, s.getId());
+            ps.setDate(7, s.getEndDate() == null ? null : Date.valueOf(s.getEndDate()));
+            ps.setInt(8, s.isActive() ? 1 : 0);
+            ps.setInt(9, s.getId());
             ps.executeUpdate();
         } catch (Exception e) {
             throw new RuntimeException("修改订阅失败: " + e.getMessage(), e);

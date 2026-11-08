@@ -30,7 +30,7 @@ public class SubscriptionPanel extends JPanel {
     private List<Subscription> current;
 
     private final DefaultTableModel model = new DefaultTableModel(
-        new Object[]{"ID", "名称", "分类", "价格", "周期", "起始日", "下次续费"}, 0) {
+        new Object[]{"ID", "名称", "分类", "价格", "周期", "起始日", "下次续费", "结束日"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -72,7 +72,8 @@ public class SubscriptionPanel extends JPanel {
             model.addRow(new Object[]{
                 s.getId(), s.getName(), s.getCategoryName(),
                 String.format("%.2f", s.getPrice()), s.getCycle().label,
-                s.getStartDate(), s.getNextRenewal()
+                s.getStartDate(), s.getNextRenewal(),
+                s.getEndDate() == null ? "-" : s.getEndDate()
             });
         }
     }
@@ -100,17 +101,18 @@ public class SubscriptionPanel extends JPanel {
         JDialog dlg = new JDialog();
         dlg.setTitle(existing == null ? "新增订阅" : "编辑订阅");
         dlg.setModal(true);
-        dlg.setSize(380, 300);
+        dlg.setSize(380, 340);
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout());
 
-        JPanel form = new JPanel(new GridLayout(5, 2, 8, 10));
+        JPanel form = new JPanel(new GridLayout(6, 2, 8, 10));
         UiTheme.pad(form);
         JTextField name = new JTextField(existing == null ? "" : existing.getName());
         JComboBox<Category> cat = new JComboBox<>(cats.toArray(new Category[0]));
         JTextField price = new JTextField(existing == null ? "" : String.valueOf(existing.getPrice()));
         JComboBox<Cycle> cycle = new JComboBox<>(Cycle.values());
         JTextField start = new JTextField(existing == null ? LocalDate.now().toString() : existing.getStartDate().toString());
+        JTextField end = new JTextField(existing == null || existing.getEndDate() == null ? "" : existing.getEndDate().toString());
         if (existing != null) {
             for (int i = 0; i < cats.size(); i++) if (cats.get(i).getId() == existing.getCategoryId()) cat.setSelectedIndex(i);
             cycle.setSelectedItem(existing.getCycle());
@@ -120,6 +122,7 @@ public class SubscriptionPanel extends JPanel {
         form.add(new JLabel("价格:")); form.add(price);
         form.add(new JLabel("周期:")); form.add(cycle);
         form.add(new JLabel("起始日(yyyy-MM-dd):")); form.add(start);
+        form.add(new JLabel("结束日(留空=长期):")); form.add(end);
         dlg.add(form, BorderLayout.CENTER);
 
         JPanel south = new JPanel();
@@ -138,6 +141,8 @@ public class SubscriptionPanel extends JPanel {
                 s.setPrice(Double.parseDouble(price.getText().trim()));
                 s.setCycle((Cycle) cycle.getSelectedItem());
                 s.setStartDate(LocalDate.parse(start.getText().trim()));
+                String endText = end.getText().trim();
+                s.setEndDate(endText.isEmpty() ? null : LocalDate.parse(endText));
                 if (existing == null) service.add(s); else service.update(s);
                 dlg.dispose();
                 load();

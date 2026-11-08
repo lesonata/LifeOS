@@ -20,6 +20,7 @@ public class PredictionPanel extends JPanel {
     private final JLabel aLabel = new JLabel();
     private final JLabel bLabel = new JLabel();
     private final JLabel interpret = new JLabel();
+    private final JLabel explain = new JLabel();
     private final BarChartPanel chart = new BarChartPanel();
 
     public PredictionPanel() {
@@ -46,9 +47,15 @@ public class PredictionPanel extends JPanel {
 
         interpret.setFont(UiTheme.BOLD);
         interpret.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 12, 8, 12));
+        explain.setFont(UiTheme.BASE);
+        explain.setForeground(Color.DARK_GRAY);
+        explain.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 0, 12));
+        explain.setText("<html>A=按你已登记的订阅，算未来几个月将扣多少（确定）；"
+            + "B=按你过去几个月的实际花费，推测未来几个月（趋势）。对比两者看差异。</html>");
 
         JPanel top = new JPanel(new BorderLayout());
         top.setBackground(UiTheme.BG);
+        top.add(explain, BorderLayout.NORTH);
         top.add(nums, BorderLayout.CENTER);
         top.add(interpret, BorderLayout.SOUTH);
 
@@ -73,8 +80,8 @@ public class PredictionPanel extends JPanel {
         int months = (Integer) horizon.getSelectedItem();
         double a = service.planTotal(months);
         Double b = service.regressionTotal(months);
-        aLabel.setText(String.format("A 计划推算 ¥ %.0f", a));
-        bLabel.setText(b == null ? "B 趋势预测 数据不足" : String.format("B 趋势预测 ¥ %.0f", b));
+        aLabel.setText(String.format("A 已登记订阅 ¥ %.0f", a));
+        bLabel.setText(b == null ? "B 历史趋势 数据不足" : String.format("B 历史趋势 ¥ %.0f", b));
         interpret.setText(service.interpret(b, a));
 
         List<String> labels = new ArrayList<>();

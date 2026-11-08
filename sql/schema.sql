@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS subscription (
   cycle        VARCHAR(10)   NOT NULL,          -- MONTH / QUARTER / YEAR
   start_date   DATE          NOT NULL,
   next_renewal DATE          NOT NULL,
+  end_date     DATE          NULL,               -- 取消/结束日；NULL=长期未取消
   active       TINYINT       DEFAULT 1,
   FOREIGN KEY (category_id) REFERENCES category(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

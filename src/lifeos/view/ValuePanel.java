@@ -101,7 +101,8 @@ public class ValuePanel extends JPanel {
         count.setText("使用次数 " + r.count);
         single.setText(r.singleCost == null ? "单次成本 未使用" : String.format("单次成本 ¥ %.2f", r.singleCost));
         saving.setText(String.format("取消每月省 ¥ %.2f / 年省 ¥ %.2f", r.monthlySaving, r.yearlySaving));
-        if (r.singleCost == null) conclusion.setText("结论: 从未使用，建议取消，每月可省 ¥" + String.format("%.2f", r.monthlySaving));
+        if (s.isEnded()) conclusion.setText("结论: 该订阅已取消/已结束，不再产生未来费用。");
+        else if (r.singleCost == null) conclusion.setText("结论: 从未使用，建议取消，每月可省 ¥" + String.format("%.2f", r.monthlySaving));
         else if (r.singleCost > 20) conclusion.setText("结论: 单次成本偏高，可考虑取消。");
         else conclusion.setText("结论: 性价比尚可，建议保留。");
     }

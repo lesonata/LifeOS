@@ -13,6 +13,7 @@ public class Subscription {
     private Cycle cycle;
     private LocalDate startDate;
     private LocalDate nextRenewal;
+    private LocalDate endDate; // null = 长期未取消
     private boolean active;
 
     public int getId() { return id; }
@@ -31,6 +32,12 @@ public class Subscription {
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
     public LocalDate getNextRenewal() { return nextRenewal; }
     public void setNextRenewal(LocalDate nextRenewal) { this.nextRenewal = nextRenewal; }
+    public LocalDate getEndDate() { return endDate; }
+    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+    // 是否已结束（取消）：结束日存在且早于今天。
+    public boolean isEnded() { return endDate != null && endDate.isBefore(LocalDate.now()); }
+    // 统计/预测的截止日：有结束日取结束日，否则取给定上限。
+    public LocalDate capTo(LocalDate to) { return (endDate != null && endDate.isBefore(to)) ? endDate : to; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 

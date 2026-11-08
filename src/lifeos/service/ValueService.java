@@ -27,19 +27,22 @@ public class ValueService {
         ValueRow r = new ValueRow();
         r.sub = s;
         r.count = usageDao.countBySub(s.getId());
-        int charges = DateUtil.renewals(s.getStartDate(), s.getCycle(), s.getStartDate(), LocalDate.now()).size();
+        // 累计支出只算到结束日（若已取消），否则算到今天。
+        LocalDate to = s.capTo(LocalDate.now());
+        int charges = DateUtil.renewals(s.getStartDate(), s.getCycle(), s.getStartDate(), to).size();
         r.totalSpent = charges * s.getPrice();
         r.singleCost = r.count > 0 ? r.totalSpent / r.count : null;
-        r.monthlySaving = s.monthlyCost();
-        r.yearlySaving = s.monthlyCost() * 12;
+        // 已结束的订阅不再产生未来费用，可省为0。
+        r.monthlySaving = s.isEnded() ? 0 : s.monthlyCost();
+        r.yearlySaving = s.isEnded() ? 0 : s.monthlyCost() * 12;
         return r;
     }
 
-    // 性价比排行：未使用排最前，其余按单次成本从高到低（最该取消的在前）。
+    // 性价比排行：未使用排最前，其余按单次成本从高到低；已取消的不参与排行。
     public List<ValueRow> ranking() {
         List<ValueRow> rows = new ArrayList<>();
         for (Subscription s : subDao.list()) {
-            if (s.isActive()) rows.add(analyze(s));
+            if (s.isActive() && !s.isEnded()) rows.add(analyze(s));
         }
         rows.sort(Comparator
             .comparing((ValueRow r) -> r.singleCost == null ? 0 : 1)   // 未使用(0)在前

@@ -26,6 +26,8 @@ public class SubscriptionService {
             throw new IllegalArgumentException("请选择付费周期");
         if (s.getStartDate() == null)
             throw new IllegalArgumentException("请选择起始日期");
+        if (s.getEndDate() != null && s.getEndDate().isBefore(s.getStartDate()))
+            throw new IllegalArgumentException("结束日不能早于起始日");
         boolean catExists = categoryDao.list().stream()
             .anyMatch(c -> c.getId() == s.getCategoryId());
         if (!catExists)

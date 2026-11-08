@@ -23,7 +23,7 @@ public class StatsService {
     public List<Object[]> byCategory() {
         Map<String, Double> map = new LinkedHashMap<>();
         for (Subscription s : subDao.list()) {
-            if (!s.isActive()) continue;
+            if (!s.isActive() || s.isEnded()) continue;
             String key = s.getCategoryName() == null ? "未分类" : s.getCategoryName();
             map.merge(key, s.monthlyCost(), Double::sum);
         }
@@ -43,7 +43,7 @@ public class StatsService {
             LocalDate from = to.minusMonths(11).withDayOfMonth(1);
             for (Subscription s : subDao.list()) {
                 if (!s.isActive()) continue;
-                for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), from, to)) {
+                for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), from, s.capTo(to))) {
                     map.merge(YearMonth.from(d).toString(), s.getPrice(), Double::sum);
                 }
             }
@@ -62,14 +62,15 @@ public class StatsService {
         return sum;
     }
 
-    // 某月"应支出"（计划口径）：该月内所有生效订阅续费金额之和。
+    // 某月"应支出"（计划口径）：该月内所有生效订阅续费金额之和，结束日后的不再计入。
     public double planForMonth(YearMonth ym) {
         LocalDate from = ym.atDay(1);
         LocalDate to = ym.atEndOfMonth();
         double sum = 0;
         for (Subscription s : subDao.list()) {
-            if (!s.isActive()) continue;
-            sum += DateUtil.renewals(s.getStartDate(), s.getCycle(), from, to).size() * s.getPrice();
+            if (!s.isActive() || s.isEnded()) continue;
+            if (s.getEndDate() != null && s.getEndDate().isBefore(from)) continue;
+            sum += DateUtil.renewals(s.getStartDate(), s.getCycle(), from, s.capTo(to)).size() * s.getPrice();
         }
         return sum;
     }
