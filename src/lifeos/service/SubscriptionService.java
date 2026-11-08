@@ -1,0 +1,61 @@
+package lifeos.service;
+
+import java.time.LocalDate;
+import java.util.List;
+import lifeos.dao.CategoryDao;
+import lifeos.dao.SubscriptionDao;
+import lifeos.model.Subscription;
+import lifeos.util.DateUtil;
+
+// 模块负责人：成员A（订阅业务 / 输入校验）
+// 续费日推算调用 util.DateUtil（组长）。
+public class SubscriptionService {
+    private final SubscriptionDao dao = new SubscriptionDao();
+    private final CategoryDao categoryDao = new CategoryDao();
+
+    public List<Subscription> list() {
+        return dao.list();
+    }
+
+    private void validate(Subscription s) {
+        if (s.getName() == null || s.getName().trim().isEmpty())
+            throw new IllegalArgumentException("订阅名称不能为空");
+        if (s.getPrice() <= 0)
+            throw new IllegalArgumentException("价格必须大于 0");
+        if (s.getCycle() == null)
+            throw new IllegalArgumentException("请选择付费周期");
+        if (s.getStartDate() == null)
+            throw new IllegalArgumentException("请选择起始日期");
+        boolean catExists = categoryDao.list().stream()
+            .anyMatch(c -> c.getId() == s.getCategoryId());
+        if (!catExists)
+            throw new IllegalArgumentException("所选分类不存在，请先创建分类");
+    }
+
+    public void add(Subscription s) {
+        validate(s);
+        s.setName(s.getName().trim());
+        s.setNextRenewal(DateUtil.nextRenewal(s.getStartDate(), s.getCycle(), LocalDate.now()));
+        s.setActive(true);
+        dao.insert(s);
+    }
+
+    public void update(Subscription s) {
+        validate(s);
+        s.setName(s.getName().trim());
+        s.setNextRenewal(DateUtil.nextRenewal(s.getStartDate(), s.getCycle(), LocalDate.now()));
+        dao.update(s);
+    }
+
+    public void delete(int id) {
+        dao.delete(id);
+    }
+
+    // 顶部"本月总支出"：所有生效订阅的月均成本之和。
+    public double monthlyTotal() {
+        return dao.list().stream()
+            .filter(Subscription::isActive)
+            .mapToDouble(Subscription::monthlyCost)
+            .sum();
+    }
+}
