@@ -38,11 +38,11 @@ public class ValueService {
         return r;
     }
 
-    // 性价比排行：未使用排最前，其余按单次成本从高到低；已取消的不参与排行。
+    // 性价比排行：保留已取消订阅（标记状态），未使用排前，其余按单次成本从高到低。
     public List<ValueRow> ranking() {
         List<ValueRow> rows = new ArrayList<>();
         for (Subscription s : subDao.list()) {
-            if (s.isActive() && !s.isEnded()) rows.add(analyze(s));
+            if (s.isActive()) rows.add(analyze(s));
         }
         rows.sort(Comparator
             .comparing((ValueRow r) -> r.singleCost == null ? 0 : 1)   // 未使用(0)在前

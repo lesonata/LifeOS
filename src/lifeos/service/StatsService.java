@@ -74,4 +74,55 @@ public class StatsService {
         }
         return sum;
     }
+
+    // 由订阅自动推算的近 monthsBack 个月支出（含已取消订阅在结束日前的费用）。
+    // 结束日之前的月份计费，结束日之后的月份不计；已取消订阅不消失。
+    public List<Object[]> monthlyDerived(int monthsBack) {
+        YearMonth now = YearMonth.now();
+        Map<String, Double> map = new TreeMap<>();
+        for (int i = monthsBack - 1; i >= 0; i--) map.put(now.minusMonths(i).toString(), 0.0);
+        LocalDate windowStart = now.minusMonths(monthsBack - 1).atDay(1);
+        for (Subscription s : subDao.list()) {
+            LocalDate to = s.capTo(LocalDate.now());
+            for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), windowStart, to)) {
+                String key = YearMonth.from(d).toString();
+                if (map.containsKey(key)) map.merge(key, s.getPrice(), Double::sum);
+            }
+        }
+        List<Object[]> out = new ArrayList<>();
+        map.forEach((k, v) -> out.add(new Object[]{k, v}));
+        return out;
+    }
+
+    // 近 monthsBack 个月按分类的支出（同样尊重结束日）。
+    public List<Object[]> categoryDerived(int monthsBack) {
+        Map<String, Double> map = new LinkedHashMap<>();
+        LocalDate windowStart = YearMonth.now().minusMonths(monthsBack - 1).atDay(1);
+        for (Subscription s : subDao.list()) {
+            LocalDate to = s.capTo(LocalDate.now());
+            double sum = DateUtil.renewals(s.getStartDate(), s.getCycle(), windowStart, to).size() * s.getPrice();
+            if (sum <= 0) continue;
+            String key = s.getCategoryName() == null ? "未分类" : s.getCategoryName();
+            map.merge(key, sum, Double::sum);
+        }
+        List<Object[]> out = new ArrayList<>();
+        map.forEach((k, v) -> out.add(new Object[]{k, v}));
+        return out;
+    }
+
+    // 把月度序列按 bucket(1/3/6) 个月聚合。
+    public List<Object[]> aggregate(List<Object[]> monthly, int bucket) {
+        List<Object[]> out = new ArrayList<>();
+        for (int i = 0; i < monthly.size(); i += bucket) {
+            double sum = 0;
+            String first = (String) monthly.get(i)[0];
+            String last = first;
+            for (int j = i; j < Math.min(i + bucket, monthly.size()); j++) {
+                sum += (double) monthly.get(j)[1];
+                last = (String) monthly.get(j)[0];
+            }
+            out.add(new Object[]{bucket == 1 ? first : first + "~" + last, sum});
+        }
+        return out;
+    }
 }

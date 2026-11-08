@@ -26,7 +26,7 @@ public class ValuePanel extends JPanel {
     private final JLabel saving = new JLabel();
     private final JLabel conclusion = new JLabel();
     private final DefaultTableModel model = new DefaultTableModel(
-        new Object[]{"名称", "使用次数", "单次成本", "每月可省"}, 0) {
+        new Object[]{"名称", "状态", "使用次数", "单次成本", "每月可省"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -85,7 +85,7 @@ public class ValuePanel extends JPanel {
         model.setRowCount(0);
         for (ValueService.ValueRow r : valueService.ranking()) {
             model.addRow(new Object[]{
-                r.sub.getName(), r.count,
+                r.sub.getName(), r.sub.isEnded() ? "已取消" : "生效", r.count,
                 r.singleCost == null ? "未使用" : String.format("%.2f", r.singleCost),
                 String.format("%.2f", r.monthlySaving)
             });
