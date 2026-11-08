@@ -61,4 +61,16 @@ public class StatsService {
         }
         return sum;
     }
+
+    // 某月"应支出"（计划口径）：该月内所有生效订阅续费金额之和。
+    public double planForMonth(YearMonth ym) {
+        LocalDate from = ym.atDay(1);
+        LocalDate to = ym.atEndOfMonth();
+        double sum = 0;
+        for (Subscription s : subDao.list()) {
+            if (!s.isActive()) continue;
+            sum += DateUtil.renewals(s.getStartDate(), s.getCycle(), from, to).size() * s.getPrice();
+        }
+        return sum;
+    }
 }

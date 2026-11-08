@@ -15,9 +15,10 @@ public class DateUtil {
         return d.plusMonths(c.months);
     }
 
-    // 从起始日推算 >= today 的最近一次续费日。
+    // 起始日视为首次购买，下次续费从"起始+一个周期"开始推算 >= today 的最近续费日。
+    // 因此今天订阅的月付服务，下次续费为下个月，而非今天。
     public static LocalDate nextRenewal(LocalDate start, Cycle c, LocalDate today) {
-        LocalDate d = start;
+        LocalDate d = plusCycle(start, c);
         while (d.isBefore(today)) {
             d = plusCycle(d, c);
         }

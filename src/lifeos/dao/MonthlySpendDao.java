@@ -26,6 +26,17 @@ public class MonthlySpendDao {
         }
     }
 
+    public void delete(String ym) {
+        String sql = "DELETE FROM monthly_spend WHERE ym = ?";
+        try (Connection c = DBUtil.get();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, ym);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new RuntimeException("删除月度支出失败: " + e.getMessage(), e);
+        }
+    }
+
     public List<MonthlySpend> list() {
         List<MonthlySpend> out = new ArrayList<>();
         String sql = "SELECT ym, amount, note FROM monthly_spend ORDER BY ym";

@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.GridLayout;
+import java.time.YearMonth;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -14,6 +15,7 @@ import javax.swing.SwingUtilities;
 import lifeos.model.Subscription;
 import lifeos.model.User;
 import lifeos.service.ReminderService;
+import lifeos.service.SpendService;
 import lifeos.service.SubscriptionService;
 
 // 模块负责人：成员B（主窗口 / 左导航 + 右内容布局）
@@ -22,6 +24,8 @@ public class MainFrame extends JFrame {
     private final JPanel content = new JPanel(cards);
     private final JLabel totalLabel = new JLabel("本月总支出 ¥ 0.00", SwingConstants.RIGHT);
     private final SubscriptionService subService = new SubscriptionService();
+    private final SpendService spendService = new SpendService();
+    private final UsagePanel usagePanel = new UsagePanel();
 
     public MainFrame(User user) {
         super("LifeOS - 个人数字服务与订阅价值分析系统");
@@ -67,15 +71,15 @@ public class MainFrame extends JFrame {
         Runnable refreshTotal = this::refreshTotal;
         content.add(new SubscriptionPanel(refreshTotal), "sub");
         content.add(new CategoryPanel(), "cat");
-        content.add(new UsagePanel(), "usage");
-        content.add(new SpendPanel(), "spend");
+        content.add(usagePanel, "usage");
+        content.add(new SpendPanel(refreshTotal), "spend");
         content.add(new StatsPanel(), "stats");
         content.add(new ReminderPanel(), "remind");
         add(content, BorderLayout.CENTER);
 
         bSub.addActionListener(e -> cards.show(content, "sub"));
         bCat.addActionListener(e -> cards.show(content, "cat"));
-        bUsage.addActionListener(e -> cards.show(content, "usage"));
+        bUsage.addActionListener(e -> { usagePanel.refresh(); cards.show(content, "usage"); });
         bSpend.addActionListener(e -> cards.show(content, "spend"));
         bStats.addActionListener(e -> cards.show(content, "stats"));
         bRemind.addActionListener(e -> cards.show(content, "remind"));
@@ -97,6 +101,8 @@ public class MainFrame extends JFrame {
     }
 
     private void refreshTotal() {
-        totalLabel.setText(String.format("本月总支出 ¥ %.2f", subService.monthlyTotal()));
+        Double actual = spendService.currentActual();
+        double total = actual != null ? actual : subService.monthlyTotal();
+        totalLabel.setText(String.format("%s 总支出 ¥ %.2f", YearMonth.now(), total));
     }
 }

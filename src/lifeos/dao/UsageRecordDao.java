@@ -26,6 +26,30 @@ public class UsageRecordDao {
         }
     }
 
+    public void update(int id, LocalDate useDate, int duration) {
+        String sql = "UPDATE usage_record SET use_date=?, duration=? WHERE id=?";
+        try (Connection c = DBUtil.get();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(useDate));
+            ps.setInt(2, duration);
+            ps.setInt(3, id);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new RuntimeException("修改使用记录失败: " + e.getMessage(), e);
+        }
+    }
+
+    public void delete(int id) {
+        String sql = "DELETE FROM usage_record WHERE id=?";
+        try (Connection c = DBUtil.get();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new RuntimeException("删除使用记录失败: " + e.getMessage(), e);
+        }
+    }
+
     public int countBySub(int subscriptionId) {
         String sql = "SELECT COUNT(*) FROM usage_record WHERE subscription_id = ?";
         try (Connection c = DBUtil.get();

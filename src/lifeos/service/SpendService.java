@@ -23,4 +23,17 @@ public class SpendService {
     public List<MonthlySpend> list() {
         return dao.list();
     }
+
+    public void delete(String ym) {
+        dao.delete(ym);
+    }
+
+    // 当前月实际支出；未填写返回 null。
+    public Double currentActual() {
+        String now = YearMonth.now().toString();
+        for (MonthlySpend m : dao.list()) {
+            if (m.getYm().equals(now)) return m.getAmount();
+        }
+        return null;
+    }
 }
