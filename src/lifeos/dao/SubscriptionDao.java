@@ -81,16 +81,22 @@ public class SubscriptionDao {
         }
     }
 
-    // 先删使用记录再删订阅，避免外键约束报错。
     public void delete(int id) {
         try (Connection c = DBUtil.get()) {
-            try (PreparedStatement ps = c.prepareStatement("DELETE FROM usage_record WHERE subscription_id=?")) {
-                ps.setInt(1, id);
-                ps.executeUpdate();
-            }
-            try (PreparedStatement ps = c.prepareStatement("DELETE FROM subscription WHERE id=?")) {
-                ps.setInt(1, id);
-                ps.executeUpdate();
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM usage_record WHERE subscription_id=?")) {
+                    ps.setInt(1, id);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM subscription WHERE id=?")) {
+                    ps.setInt(1, id);
+                    ps.executeUpdate();
+                }
+                c.commit();
+            } catch (Exception e) {
+                c.rollback();
+                throw e;
             }
         } catch (Exception e) {
             throw new RuntimeException("删除订阅失败: " + e.getMessage(), e);

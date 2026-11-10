@@ -12,10 +12,10 @@ import lifeos.util.Regression;
 public class PredictionService {
     private final StatsService statsService = new StatsService();
 
-    // 历史（近12个月）推算序列，供叠加图与回归。
+    // 只用已结束的月份，避免把本月尚未扣费误判为支出下降。
     public List<MonthlySpend> history() {
         List<MonthlySpend> out = new ArrayList<>();
-        for (Object[] r : statsService.monthlyDerived(12)) {
+        for (Object[] r : statsService.completedMonthlyDerived(12)) {
             out.add(new MonthlySpend((String) r[0], (double) r[1], ""));
         }
         return out;
@@ -35,14 +35,15 @@ public class PredictionService {
         double[] coef = Regression.fit(y);
         if (coef == null) return null;
         double sum = 0;
-        for (int m = y.length + 1; m <= y.length + months; m++) {
+        // 历史截止上月；本月是下一个下标，预测从下个月开始。
+        for (int m = y.length + 2; m <= y.length + months + 1; m++) {
             sum += Math.max(0, Regression.predict(coef, m));
         }
         return sum;
     }
 
     private double[] derivedSeries() {
-        List<Object[]> list = statsService.monthlyDerived(12);
+        List<Object[]> list = statsService.completedMonthlyDerived(12);
         double[] y = new double[list.size()];
         for (int i = 0; i < list.size(); i++) y[i] = (double) list.get(i)[1];
         return y;
@@ -54,18 +55,17 @@ public class PredictionService {
         double[] coef = y.length >= 3 ? Regression.fit(y) : null;
         List<Double> out = new ArrayList<>();
         for (int i = 1; i <= months; i++) {
-            if (coef != null) out.add(Math.max(0, Regression.predict(coef, y.length + i)));
+            if (coef != null) out.add(Math.max(0, Regression.predict(coef, y.length + i + 1)));
             else out.add(statsService.planForMonth(YearMonth.now().plusMonths(i)));
         }
         return out;
     }
 
-    // 差值解读：B 基于历史(含已取消)，A 基于未来(不含已取消)。
     public String interpret(Double b, double a) {
-        if (b == null) return "历史数据不足 3 个月，B 暂不预测，继续记录。";
+        if (b == null) return "完整历史月份不足 3 个月，B 暂不预测；图中未来金额采用计划估算。";
         double diff = b - a;
-        if (Math.abs(diff) < Math.max(1, a * 0.1)) return "B≈A：支出平稳，订阅结构稳定。";
-        if (diff > 0) return "B>A：历史支出高于未来，取消订阅已降低未来支出。";
-        return "B<A：未来支出高于历史趋势，可能有新增订阅。";
+        if (Math.abs(diff) < Math.max(1, a * 0.1)) return "B≈A：历史趋势与已登记计划接近，仅供参考。";
+        if (diff > 0) return "B>A：历史趋势高于已登记计划，可能与订阅变化或扣费周期有关。";
+        return "B<A：已登记计划高于历史趋势，可能与订阅变化或扣费周期有关。";
     }
 }

@@ -180,7 +180,10 @@ public class UsagePanel extends JPanel {
                 LocalDate d = LocalDate.parse(date.getText().trim());
                 int m = Integer.parseInt(dur.getText().trim());
                 if (existing == null) usageService.addRecord(s.getId(), d, m);
-                else { existing.setUseDate(d); existing.setDuration(m); usageService.update(existing); }
+                else {
+                    UsageRecord updated = new UsageRecord(existing.getId(), s.getId(), d, m);
+                    usageService.update(updated);
+                }
                 dlg.dispose();
                 afterChange();
             } catch (Exception ex) {

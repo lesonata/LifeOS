@@ -36,7 +36,15 @@ public class StatsPanel extends JPanel {
         bar.add(new JLabel("年份:")); bar.add(year);
         bar.add(refresh);
         bar.add(totalLabel);
-        add(bar, BorderLayout.NORTH);
+        JLabel hint = new JLabel("<html>月度/年度：优先汇总已登记实际支出；<br>"
+            + "无实际记录时按订阅推算，历史推算截至今天。</html>");
+        hint.setFont(UiTheme.BASE);
+        hint.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        JPanel north = new JPanel(new BorderLayout());
+        north.setBackground(UiTheme.BG);
+        north.add(bar, BorderLayout.NORTH);
+        north.add(hint, BorderLayout.SOUTH);
+        add(north, BorderLayout.NORTH);
 
         table.setRowHeight(26);
         table.setFont(UiTheme.BASE);
@@ -46,6 +54,8 @@ public class StatsPanel extends JPanel {
         refresh.addActionListener(e -> load());
         load();
     }
+
+    public void refresh() { load(); }
 
     private void load() {
         model.setRowCount(0);
@@ -69,8 +79,8 @@ public class StatsPanel extends JPanel {
                 int y = Integer.parseInt(year.getText().trim());
                 total = service.byYear(y);
                 model.addRow(new Object[]{y, String.format("%.2f", total)});
-            } catch (NumberFormatException e) {
-                model.addRow(new Object[]{"年份格式错误", "-"});
+            } catch (IllegalArgumentException e) {
+                model.addRow(new Object[]{"年份须为 1~9999 的整数", "-"});
             }
         }
         totalLabel.setText(String.format("合计: %.2f", total));

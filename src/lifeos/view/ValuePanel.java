@@ -3,7 +3,7 @@ package lifeos.view;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.GridLayout;
-import java.util.List;
+import java.time.LocalDate;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -26,7 +26,7 @@ public class ValuePanel extends JPanel {
     private final JLabel saving = new JLabel();
     private final JLabel conclusion = new JLabel();
     private final DefaultTableModel model = new DefaultTableModel(
-        new Object[]{"名称", "状态", "使用次数", "单次成本", "每月可省"}, 0) {
+        new Object[]{"名称", "状态", "订阅期间次数", "单次成本估算", "理论折月节省"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -55,8 +55,16 @@ public class ValuePanel extends JPanel {
         conclusion.setFont(UiTheme.BOLD);
         conclusion.setForeground(new Color(220, 38, 38));
         conclusion.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 12, 8, 12));
+        JLabel hint = new JLabel("<html>扣费估算与次数均统计起始日至今天或结束日（取较早者）。<br>"
+            + "理论节省按当前价格折算，不是退款，不保证未来实际节省。<br>"
+            + "单次成本 20 元仅为简易参考，不代表客观性价比；请人工核对使用记录。</html>");
+        hint.setFont(UiTheme.BASE);
+        hint.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 0, 12));
+        saving.setToolTipText("理论折月/折年节省按当前价格折算，不是退款，也不保证未来实际节省。");
+        table.setToolTipText("单次成本为订阅期间的扣费估算除以记录次数；理论节省按当前价格折算，不是退款，也不保证未来实际节省。");
         JPanel top = new JPanel(new BorderLayout());
         top.setBackground(UiTheme.BG);
+        top.add(hint, BorderLayout.NORTH);
         top.add(cards, BorderLayout.CENTER);
         top.add(conclusion, BorderLayout.SOUTH);
         center.add(top, BorderLayout.NORTH);
@@ -83,27 +91,47 @@ public class ValuePanel extends JPanel {
         combo.removeAllItems();
         for (Subscription s : subService.list()) combo.addItem(s);
         model.setRowCount(0);
+        if (combo.getItemCount() == 0) {
+            loadSelected();
+            return;
+        }
         for (ValueService.ValueRow r : valueService.ranking()) {
             model.addRow(new Object[]{
-                r.sub.getName(), r.sub.isEnded() ? "已取消" : "生效", r.count,
-                r.singleCost == null ? "未使用" : String.format("%.2f", r.singleCost),
+                r.sub.getName(), status(r.sub), r.count,
+                r.singleCost == null ? "暂无期间记录" : String.format("%.2f", r.singleCost),
                 String.format("%.2f", r.monthlySaving)
             });
         }
         loadSelected();
     }
 
+    private String status(Subscription s) {
+        if (s.isEnded()) return "已结束";
+        if (s.getStartDate().isAfter(LocalDate.now())) return "未开始";
+        return s.isActive() ? "生效" : "未启用";
+    }
+
     private void loadSelected() {
         Subscription s = (Subscription) combo.getSelectedItem();
-        if (s == null) return;
+        if (s == null) {
+            spent.setText("");
+            count.setText("");
+            single.setText("");
+            saving.setText("");
+            conclusion.setText("暂无订阅");
+            return;
+        }
         ValueService.ValueRow r = valueService.analyze(s);
-        spent.setText(String.format("累计支出 ¥ %.2f", r.totalSpent));
-        count.setText("使用次数 " + r.count);
-        single.setText(r.singleCost == null ? "单次成本 未使用" : String.format("单次成本 ¥ %.2f", r.singleCost));
-        saving.setText(String.format("取消每月省 ¥ %.2f / 年省 ¥ %.2f", r.monthlySaving, r.yearlySaving));
-        if (s.isEnded()) conclusion.setText("结论: 该订阅已取消/已结束，不再产生未来费用。");
-        else if (r.singleCost == null) conclusion.setText("结论: 从未使用，建议取消，每月可省 ¥" + String.format("%.2f", r.monthlySaving));
-        else if (r.singleCost > 20) conclusion.setText("结论: 单次成本偏高，可考虑取消。");
-        else conclusion.setText("结论: 性价比尚可，建议保留。");
+        spent.setText(String.format("累计扣费估算 ¥ %.2f", r.totalSpent));
+        count.setText("订阅期间次数 " + r.count);
+        single.setText(r.singleCost == null ? "单次成本估算 暂无期间记录" : String.format("单次成本估算 ¥ %.2f", r.singleCost));
+        saving.setText(String.format("<html>理论折月节省 ¥ %.2f<br>理论折年节省 ¥ %.2f</html>", r.monthlySaving, r.yearlySaving));
+        String state = status(s);
+        if ("已结束".equals(state)) conclusion.setText("提示: 该订阅已结束，仅展示订阅期间的扣费估算与记录。");
+        else if ("未开始".equals(state)) conclusion.setText("提示: 该订阅尚未开始，暂无期间使用情况可评价。");
+        else if ("未启用".equals(state)) conclusion.setText("提示: 该订阅未启用，请核对状态与使用记录。");
+        else if (r.singleCost == null) conclusion.setText("提示: 订阅期间暂无使用记录，请人工核对，不据此判断应取消。");
+        else if (r.singleCost > 20) conclusion.setText("提示: 单次成本估算高于 20 元参考线，请结合记录与需求判断。");
+        else conclusion.setText("提示: 单次成本估算未超过 20 元参考线，不代表客观性价比。");
     }
 }

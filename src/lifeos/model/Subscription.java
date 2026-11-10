@@ -36,6 +36,10 @@ public class Subscription {
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
     // 是否已结束（取消）：结束日存在且早于今天。
     public boolean isEnded() { return endDate != null && endDate.isBefore(LocalDate.now()); }
+    public boolean isEffectiveOn(LocalDate date) {
+        return active && !startDate.isAfter(date)
+            && (endDate == null || !endDate.isBefore(date));
+    }
     // 统计/预测的截止日：有结束日取结束日，否则取给定上限。
     public LocalDate capTo(LocalDate to) { return (endDate != null && endDate.isBefore(to)) ? endDate : to; }
     public boolean isActive() { return active; }

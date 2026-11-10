@@ -74,6 +74,8 @@ public class SpendPanel extends JPanel {
         load();
     }
 
+    public void refresh() { load(); }
+
     private void load() {
         model.setRowCount(0);
         for (MonthlySpend m : service.list())
@@ -81,7 +83,7 @@ public class SpendPanel extends JPanel {
         YearMonth now = YearMonth.now();
         Double actual = service.currentActual();
         actualLabel.setText(now + " 已支出(实际): " + (actual == null ? "未填写" : String.format("¥ %.2f", actual)));
-        planLabel.setText(now + " 应支出(计划): " + String.format("¥ %.2f", statsService.planForMonth(now)));
+        planLabel.setText(now + " 计划扣费(估算): " + String.format("¥ %.2f", statsService.planForMonth(now)));
     }
 
     private void doSave() {

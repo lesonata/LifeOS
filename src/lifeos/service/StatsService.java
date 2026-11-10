@@ -22,8 +22,9 @@ public class StatsService {
     // 分类统计：{分类名, 月均成本合计}
     public List<Object[]> byCategory() {
         Map<String, Double> map = new LinkedHashMap<>();
+        LocalDate today = LocalDate.now();
         for (Subscription s : subDao.list()) {
-            if (!s.isActive() || s.isEnded()) continue;
+            if (!s.isEffectiveOn(today)) continue;
             String key = s.getCategoryName() == null ? "未分类" : s.getCategoryName();
             map.merge(key, s.monthlyCost(), Double::sum);
         }
@@ -53,11 +54,22 @@ public class StatsService {
         return out;
     }
 
-    // 年度统计：该年各月之和。
     public double byYear(int year) {
+        if (year < 1 || year > 9999) throw new IllegalArgumentException("年份应在 1 到 9999 之间");
         double sum = 0;
-        for (Object[] row : byMonth()) {
-            if (((String) row[0]).startsWith(year + "-")) sum += (double) row[1];
+        List<MonthlySpend> actual = spendDao.list();
+        if (!actual.isEmpty()) {
+            for (MonthlySpend m : actual) {
+                if (YearMonth.parse(m.getYm()).getYear() == year) sum += m.getAmount();
+            }
+            return sum;
+        }
+        LocalDate from = LocalDate.of(year, 1, 1);
+        LocalDate to = LocalDate.of(year, 12, 31);
+        if (to.isAfter(LocalDate.now())) to = LocalDate.now();
+        for (Subscription s : subDao.list()) {
+            if (!s.isActive()) continue;
+            sum += DateUtil.renewals(s.getStartDate(), s.getCycle(), from, s.capTo(to)).size() * s.getPrice();
         }
         return sum;
     }
@@ -68,23 +80,41 @@ public class StatsService {
         LocalDate to = ym.atEndOfMonth();
         double sum = 0;
         for (Subscription s : subDao.list()) {
-            if (!s.isActive() || s.isEnded()) continue;
+            if (!s.isActive()) continue;
             if (s.getEndDate() != null && s.getEndDate().isBefore(from)) continue;
             sum += DateUtil.renewals(s.getStartDate(), s.getCycle(), from, s.capTo(to)).size() * s.getPrice();
         }
         return sum;
     }
 
-    // 由订阅自动推算的近 monthsBack 个月支出（含已取消订阅在结束日前的费用）。
-    // 结束日之前的月份计费，结束日之后的月份不计；已取消订阅不消失。
     public List<Object[]> monthlyDerived(int monthsBack) {
-        YearMonth now = YearMonth.now();
+        LocalDate today = LocalDate.now();
+        YearMonth first = YearMonth.from(today).minusMonths(monthsBack - 1);
+        return deriveMonthly(subDao.list(), first, today);
+    }
+
+    public List<Object[]> completedMonthlyDerived(int monthsBack) {
+        List<Subscription> subscriptions = subDao.list();
+        YearMonth last = YearMonth.now().minusMonths(1);
+        YearMonth earliest = null;
+        for (Subscription s : subscriptions) {
+            YearMonth start = YearMonth.from(s.getStartDate());
+            if (!start.isAfter(last) && (earliest == null || start.isBefore(earliest))) earliest = start;
+        }
+        if (earliest == null) return new ArrayList<>();
+        YearMonth first = last.minusMonths(monthsBack - 1);
+        if (earliest.isAfter(first)) first = earliest;
+        return deriveMonthly(subscriptions, first, last.atEndOfMonth());
+    }
+
+    private List<Object[]> deriveMonthly(List<Subscription> subscriptions, YearMonth first, LocalDate to) {
         Map<String, Double> map = new TreeMap<>();
-        for (int i = monthsBack - 1; i >= 0; i--) map.put(now.minusMonths(i).toString(), 0.0);
-        LocalDate windowStart = now.minusMonths(monthsBack - 1).atDay(1);
-        for (Subscription s : subDao.list()) {
-            LocalDate to = s.capTo(LocalDate.now());
-            for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), windowStart, to)) {
+        YearMonth last = YearMonth.from(to);
+        for (YearMonth month = first; !month.isAfter(last); month = month.plusMonths(1)) {
+            map.put(month.toString(), 0.0);
+        }
+        for (Subscription s : subscriptions) {
+            for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), first.atDay(1), s.capTo(to))) {
                 String key = YearMonth.from(d).toString();
                 if (map.containsKey(key)) map.merge(key, s.getPrice(), Double::sum);
             }

@@ -22,7 +22,7 @@ import lifeos.service.SubscriptionService;
 public class MainFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
-    private final JLabel totalLabel = new JLabel("本月总支出 ¥ 0.00", SwingConstants.RIGHT);
+    private final JLabel totalLabel = new JLabel("", SwingConstants.RIGHT);
     private final SubscriptionService subService = new SubscriptionService();
     private final SpendService spendService = new SpendService();
     private final UsagePanel usagePanel = new UsagePanel();
@@ -77,24 +77,30 @@ public class MainFrame extends JFrame {
         // 右侧内容（卡片切换）
         content.setBackground(UiTheme.BG);
         Runnable refreshTotal = this::refreshTotal;
-        content.add(new SubscriptionPanel(refreshTotal), "sub");
-        content.add(new CategoryPanel(), "cat");
+        SubscriptionPanel subscriptionPanel = new SubscriptionPanel(refreshTotal);
+        CategoryPanel categoryPanel = new CategoryPanel();
+        SpendPanel spendPanel = new SpendPanel(refreshTotal);
+        StatsPanel statsPanel = new StatsPanel();
+        ReminderPanel reminderPanel = new ReminderPanel();
+        ChartsPanel chartsPanel = new ChartsPanel();
+        content.add(subscriptionPanel, "sub");
+        content.add(categoryPanel, "cat");
         content.add(usagePanel, "usage");
-        content.add(new SpendPanel(refreshTotal), "spend");
-        content.add(new StatsPanel(), "stats");
-        content.add(new ReminderPanel(), "remind");
-        content.add(new ChartsPanel(), "charts");
+        content.add(spendPanel, "spend");
+        content.add(statsPanel, "stats");
+        content.add(reminderPanel, "remind");
+        content.add(chartsPanel, "charts");
         content.add(valuePanel, "value");
         content.add(predictionPanel, "pred");
         add(content, BorderLayout.CENTER);
 
-        bSub.addActionListener(e -> cards.show(content, "sub"));
-        bCat.addActionListener(e -> cards.show(content, "cat"));
+        bSub.addActionListener(e -> { subscriptionPanel.refresh(); refreshTotal(); cards.show(content, "sub"); });
+        bCat.addActionListener(e -> { categoryPanel.refresh(); cards.show(content, "cat"); });
         bUsage.addActionListener(e -> { usagePanel.refresh(); cards.show(content, "usage"); });
-        bSpend.addActionListener(e -> cards.show(content, "spend"));
-        bStats.addActionListener(e -> cards.show(content, "stats"));
-        bRemind.addActionListener(e -> cards.show(content, "remind"));
-        bCharts.addActionListener(e -> cards.show(content, "charts"));
+        bSpend.addActionListener(e -> { spendPanel.refresh(); refreshTotal(); cards.show(content, "spend"); });
+        bStats.addActionListener(e -> { statsPanel.refresh(); cards.show(content, "stats"); });
+        bRemind.addActionListener(e -> { reminderPanel.refresh(); cards.show(content, "remind"); });
+        bCharts.addActionListener(e -> { chartsPanel.refresh(); cards.show(content, "charts"); });
         bValue.addActionListener(e -> { valuePanel.refresh(); cards.show(content, "value"); });
         bPred.addActionListener(e -> { predictionPanel.refresh(); cards.show(content, "pred"); });
 
@@ -116,7 +122,10 @@ public class MainFrame extends JFrame {
 
     private void refreshTotal() {
         Double actual = spendService.currentActual();
-        double total = actual != null ? actual : subService.monthlyTotal();
-        totalLabel.setText(String.format("%s 总支出(截止目前) ¥ %.2f", YearMonth.now(), total));
+        if (actual != null) {
+            totalLabel.setText(String.format("%s 已登记实际支出 ¥ %.2f", YearMonth.now(), actual));
+        } else {
+            totalLabel.setText(String.format("%s 生效订阅月均 ¥ %.2f（实际未填）", YearMonth.now(), subService.monthlyTotal()));
+        }
     }
 }

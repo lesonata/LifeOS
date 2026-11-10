@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lifeos.dao.SubscriptionDao;
 import lifeos.model.Subscription;
+import lifeos.util.DateUtil;
 
 // 模块负责人：成员B（续费提醒 / 到期扫描）
 public class ReminderService {
@@ -17,8 +18,12 @@ public class ReminderService {
         List<Subscription> out = new ArrayList<>();
         for (Subscription s : dao.list()) {
             if (!s.isActive()) continue;
-            LocalDate r = s.getNextRenewal();
-            if (r != null && !r.isBefore(today) && !r.isAfter(limit)) out.add(s);
+            LocalDate r = DateUtil.nextRenewal(s.getStartDate(), s.getCycle(), today);
+            if (s.getEndDate() != null && r.isAfter(s.getEndDate())) continue;
+            if (!r.isAfter(limit)) {
+                s.setNextRenewal(r);
+                out.add(s);
+            }
         }
         return out;
     }

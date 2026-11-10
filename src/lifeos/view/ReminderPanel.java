@@ -43,6 +43,8 @@ public class ReminderPanel extends JPanel {
         load();
     }
 
+    public void refresh() { load(); }
+
     private void load() {
         model.setRowCount(0);
         LocalDate today = LocalDate.now();

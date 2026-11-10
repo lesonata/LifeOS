@@ -65,6 +65,8 @@ public class SubscriptionPanel extends JPanel {
         load();
     }
 
+    public void refresh() { load(); }
+
     private void load() {
         current = service.list();
         model.setRowCount(0);
@@ -135,9 +137,15 @@ public class SubscriptionPanel extends JPanel {
         cancel.addActionListener(e -> dlg.dispose());
         ok.addActionListener(e -> {
             try {
-                Subscription s = existing == null ? new Subscription() : existing;
+                Subscription s = new Subscription();
+                if (existing != null) {
+                    s.setId(existing.getId());
+                    s.setActive(existing.isActive());
+                }
                 s.setName(name.getText());
-                s.setCategoryId(((Category) cat.getSelectedItem()).getId());
+                Category selected = (Category) cat.getSelectedItem();
+                s.setCategoryId(selected.getId());
+                s.setCategoryName(selected.getName());
                 s.setPrice(Double.parseDouble(price.getText().trim()));
                 s.setCycle((Cycle) cycle.getSelectedItem());
                 s.setStartDate(LocalDate.parse(start.getText().trim()));

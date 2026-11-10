@@ -14,7 +14,16 @@ public class SubscriptionService {
     private final CategoryDao categoryDao = new CategoryDao();
 
     public List<Subscription> list() {
-        return dao.list();
+        List<Subscription> subscriptions = dao.list();
+        LocalDate today = LocalDate.now();
+        for (Subscription s : subscriptions) {
+            LocalDate renewal = DateUtil.nextRenewal(s.getStartDate(), s.getCycle(), today);
+            if (!s.isActive() || (s.getEndDate() != null && renewal.isAfter(s.getEndDate()))) {
+                renewal = null;
+            }
+            s.setNextRenewal(renewal);
+        }
+        return subscriptions;
     }
 
     private void validate(Subscription s) {
@@ -55,11 +64,12 @@ public class SubscriptionService {
         dao.delete(id);
     }
 
-    // 顶部"本月总支出"：所有生效订阅的月均成本之和。
     public double monthlyTotal() {
-        return dao.list().stream()
-            .filter(Subscription::isActive)
-            .mapToDouble(Subscription::monthlyCost)
-            .sum();
+        LocalDate today = LocalDate.now();
+        double total = 0;
+        for (Subscription s : dao.list()) {
+            if (s.isEffectiveOn(today)) total += s.monthlyCost();
+        }
+        return total;
     }
 }

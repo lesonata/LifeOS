@@ -43,6 +43,8 @@ public class CategoryPanel extends JPanel {
         load();
     }
 
+    public void refresh() { load(); }
+
     private void load() {
         model.setRowCount(0);
         List<Category> list = service.list();
