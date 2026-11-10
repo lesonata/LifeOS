@@ -18,6 +18,12 @@ public class CategoryService {
         dao.insert(name.trim());
     }
 
+    public void update(int id, String name) {
+        if (name == null || name.trim().isEmpty())
+            throw new IllegalArgumentException("分类名称不能为空");
+        dao.update(id, name.trim());
+    }
+
     public void delete(int id) {
         if (dao.countSubscriptions(id) > 0)
             throw new IllegalArgumentException("该分类下仍有订阅，禁止删除");

@@ -37,6 +37,18 @@ public class CategoryDao {
         }
     }
 
+    public void update(int id, String name) {
+        String sql = "UPDATE category SET name = ? WHERE id = ?";
+        try (Connection c = DBUtil.get();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, name);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new RuntimeException("修改分类失败(可能重名): " + e.getMessage(), e);
+        }
+    }
+
     // 被订阅引用的分类禁止删除，返回引用数。
     public int countSubscriptions(int categoryId) {
         String sql = "SELECT COUNT(*) FROM subscription WHERE category_id = ?";

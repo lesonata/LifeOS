@@ -28,9 +28,10 @@ public class CategoryPanel extends JPanel {
         bar.setFloatable(false);
         bar.setBackground(UiTheme.BG);
         JButton add = UiTheme.actionButton("新增分类");
+        JButton edit = UiTheme.actionButton("编辑分类");
         JButton del = UiTheme.actionButton("删除分类");
         JButton refresh = UiTheme.actionButton("刷新");
-        bar.add(add); bar.add(del); bar.add(refresh);
+        bar.add(add); bar.add(edit); bar.add(del); bar.add(refresh);
         add(bar, BorderLayout.NORTH);
 
         table.setRowHeight(28);
@@ -38,6 +39,7 @@ public class CategoryPanel extends JPanel {
         add(new JScrollPane(table), BorderLayout.CENTER);
 
         add.addActionListener(e -> doAdd());
+        edit.addActionListener(e -> doEdit());
         del.addActionListener(e -> doDelete());
         refresh.addActionListener(e -> load());
         load();
@@ -56,6 +58,21 @@ public class CategoryPanel extends JPanel {
         if (name == null) return;
         try {
             service.add(name);
+            load();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void doEdit() {
+        int row = table.getSelectedRow();
+        if (row < 0) { JOptionPane.showMessageDialog(this, "请先选择一行"); return; }
+        int id = (int) model.getValueAt(row, 0);
+        String oldName = (String) model.getValueAt(row, 1);
+        String name = JOptionPane.showInputDialog(this, "分类名称:", oldName);
+        if (name == null) return;
+        try {
+            service.update(id, name);
             load();
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
