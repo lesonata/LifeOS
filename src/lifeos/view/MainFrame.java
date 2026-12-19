@@ -96,11 +96,6 @@ public class MainFrame extends JFrame {
         addNavButton(nav, "pred", "预测对比");
 
         navWrap.add(nav, BorderLayout.NORTH);
-        JLabel footerTip = new JLabel("<html><center>Java 课程设计<br>张佳乐 · 卢玉松 · 陈创川</center></html>", SwingConstants.CENTER);
-        footerTip.setFont(UiTheme.SMALL);
-        footerTip.setForeground(new Color(148, 163, 184));
-        footerTip.setBorder(BorderFactory.createEmptyBorder(10, 8, 14, 8));
-        navWrap.add(footerTip, BorderLayout.SOUTH);
         add(navWrap, BorderLayout.WEST);
 
         // 右侧卡片区
