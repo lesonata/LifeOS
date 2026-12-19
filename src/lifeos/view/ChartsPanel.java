@@ -1,18 +1,19 @@
 package lifeos.view;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JToolBar;
 import lifeos.service.StatsService;
 
-// 模块负责人：成员B（图表页 / 饼图+柱状图 / 按月/3月/6月粒度）
-// 数据由订阅自动推算（含已取消订阅结束日前的费用）。
+// 模块负责人：陈创川（图表显示 / 分类占比饼图 + 支出趋势柱状图）
+// 数据由订阅周期自动推算（截至今天，结束日后不再计入）。
 public class ChartsPanel extends JPanel {
     private final StatsService service = new StatsService();
     private final PieChartPanel pie = new PieChartPanel();
@@ -20,29 +21,33 @@ public class ChartsPanel extends JPanel {
     private final JComboBox<String> gran = new JComboBox<>(new String[]{"按月", "按3个月", "按6个月"});
 
     public ChartsPanel() {
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(12, 12));
         setBackground(UiTheme.BG);
+        setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
 
-        JToolBar tb = new JToolBar();
-        tb.setFloatable(false);
-        tb.setBackground(UiTheme.BG);
-        JButton refresh = UiTheme.actionButton("刷新");
-        tb.add(new JLabel("粒度:"));
-        tb.add(gran);
-        tb.add(refresh);
-        add(tb, BorderLayout.NORTH);
+        JPanel topCard = UiTheme.cardPanel();
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        controls.setBackground(UiTheme.CARD);
+        gran.setFont(UiTheme.BASE);
+        JButton refresh = UiTheme.primaryButton("刷新图表");
+        controls.add(new JLabel("趋势粒度："));
+        controls.add(gran);
+        controls.add(refresh);
+        topCard.add(controls, BorderLayout.WEST);
+        topCard.add(UiTheme.hintLabel("图表统计近 12 个月截至今天的订阅扣费估算"), BorderLayout.EAST);
+        add(topCard, BorderLayout.NORTH);
 
-        JPanel grid = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel grid = new JPanel(new GridLayout(1, 2, 12, 0));
         grid.setBackground(UiTheme.BG);
-        grid.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JPanel p1 = new JPanel(new BorderLayout());
-        p1.setBackground(UiTheme.BG);
-        p1.add(new JLabel("分类占比（近12个月）"), BorderLayout.NORTH);
+
+        JPanel p1 = UiTheme.cardPanel();
+        p1.add(UiTheme.sectionTitle("分类占比（近 12 个月）"), BorderLayout.NORTH);
         p1.add(pie, BorderLayout.CENTER);
-        JPanel p2 = new JPanel(new BorderLayout());
-        p2.setBackground(UiTheme.BG);
-        p2.add(new JLabel("支出趋势（近12个月）"), BorderLayout.NORTH);
+
+        JPanel p2 = UiTheme.cardPanel();
+        p2.add(UiTheme.sectionTitle("支出趋势（近 12 个月）"), BorderLayout.NORTH);
         p2.add(bar, BorderLayout.CENTER);
+
         grid.add(p1);
         grid.add(p2);
         add(grid, BorderLayout.CENTER);

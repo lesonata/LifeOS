@@ -1,6 +1,6 @@
 package lifeos.model;
 
-// 模块负责人：成员A（数据库实体 / 登录）
+// 模块负责人：卢玉松（数据设计 / 登录模块实体）
 public class User {
     private int id;
     private String username;

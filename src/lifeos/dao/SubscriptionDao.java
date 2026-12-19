@@ -10,7 +10,7 @@ import lifeos.model.Cycle;
 import lifeos.model.Subscription;
 import lifeos.util.DBUtil;
 
-// 模块负责人：成员A（dao / 订阅 CRUD / 防注入）
+// 模块负责人：卢玉松（数据设计 / 订阅 CRUD / 事务级联删除）
 public class SubscriptionDao {
 
     private Subscription map(ResultSet rs) throws Exception {

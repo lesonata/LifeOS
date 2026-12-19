@@ -1,7 +1,9 @@
 package lifeos.view;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.GridLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -13,38 +15,76 @@ import javax.swing.SwingConstants;
 import lifeos.model.User;
 import lifeos.service.AuthService;
 
-// 模块负责人：成员B（登录界面）
-// 校验逻辑在 service.AuthService（成员A）。
+// 模块负责人：卢玉松（登录模块 / 界面）
+// 校验逻辑在 service.AuthService；界面风格复用 UiTheme。
 public class LoginFrame extends JFrame {
-    private final JTextField username = new JTextField("admin", 15);
-    private final JPasswordField password = new JPasswordField(15);
+    private final JTextField username = new JTextField("admin", 18);
+    private final JPasswordField password = new JPasswordField(18);
     private final AuthService authService = new AuthService();
 
     public LoginFrame() {
         super("LifeOS - 登录");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(380, 240);
+        setSize(440, 320);
+        setResizable(false);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
+        getContentPane().setBackground(UiTheme.BG);
 
-        JLabel title = new JLabel("LifeOS 订阅价值分析", SwingConstants.CENTER);
+        // 顶部深色标题条
+        JPanel header = new JPanel(new GridLayout(2, 1, 0, 4));
+        header.setBackground(UiTheme.NAV);
+        header.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
+        JLabel title = new JLabel("LifeOS", SwingConstants.CENTER);
         title.setFont(UiTheme.TITLE);
-        title.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 0, 8, 0));
-        add(title, BorderLayout.NORTH);
+        title.setForeground(java.awt.Color.WHITE);
+        JLabel sub = new JLabel("个人数字服务与订阅价值分析系统", SwingConstants.CENTER);
+        sub.setFont(UiTheme.SMALL);
+        sub.setForeground(UiTheme.NAV_TEXT);
+        header.add(title);
+        header.add(sub);
+        add(header, BorderLayout.NORTH);
 
+        // 中部白色登录卡片
+        JPanel centerWrap = new JPanel(new BorderLayout());
+        centerWrap.setBackground(UiTheme.BG);
+        centerWrap.setBorder(BorderFactory.createEmptyBorder(18, 28, 18, 28));
+
+        JPanel card = UiTheme.cardPanel();
         JPanel form = new JPanel(new GridLayout(2, 2, 8, 12));
-        UiTheme.pad(form);
-        form.add(new JLabel("账号:"));
+        form.setBackground(UiTheme.CARD);
+        JLabel uLabel = new JLabel("账号：");
+        uLabel.setFont(UiTheme.BOLD);
+        uLabel.setForeground(UiTheme.TEXT);
+        JLabel pLabel = new JLabel("密码：");
+        pLabel.setFont(UiTheme.BOLD);
+        pLabel.setForeground(UiTheme.TEXT);
+        username.setFont(UiTheme.BASE);
+        username.setPreferredSize(new Dimension(180, 30));
+        password.setFont(UiTheme.BASE);
+        password.setPreferredSize(new Dimension(180, 30));
+        form.add(uLabel);
         form.add(username);
-        form.add(new JLabel("密码:"));
+        form.add(pLabel);
         form.add(password);
-        add(form, BorderLayout.CENTER);
 
-        JButton login = UiTheme.actionButton("登 录");
-        JPanel south = new JPanel();
-        south.setBackground(UiTheme.BG);
-        south.add(login);
-        add(south, BorderLayout.SOUTH);
+        JButton login = UiTheme.primaryButton("登 录");
+        login.setPreferredSize(new Dimension(120, 34));
+        JPanel btnPanel = new JPanel(new BorderLayout(0, 8));
+        btnPanel.setBackground(UiTheme.CARD);
+        btnPanel.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        JPanel btnWrap = new JPanel();
+        btnWrap.setBackground(UiTheme.CARD);
+        btnWrap.add(login);
+        JLabel tip = UiTheme.hintLabel("默认演示账号：admin   密码：123456");
+        tip.setHorizontalAlignment(SwingConstants.CENTER);
+        btnPanel.add(btnWrap, BorderLayout.CENTER);
+        btnPanel.add(tip, BorderLayout.SOUTH);
+
+        card.add(form, BorderLayout.CENTER);
+        card.add(btnPanel, BorderLayout.SOUTH);
+        centerWrap.add(card, BorderLayout.CENTER);
+        add(centerWrap, BorderLayout.CENTER);
 
         login.addActionListener(e -> doLogin());
         getRootPane().setDefaultButton(login);

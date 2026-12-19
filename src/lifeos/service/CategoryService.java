@@ -4,7 +4,7 @@ import java.util.List;
 import lifeos.dao.CategoryDao;
 import lifeos.model.Category;
 
-// 模块负责人：成员A（分类业务 / 删除引用校验）
+// 模块负责人：卢玉松（分类管理模块 / 业务与引用校验）
 public class CategoryService {
     private final CategoryDao dao = new CategoryDao();
 

@@ -8,7 +8,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-// 模块负责人：成员A（数据库连接 / 安全）
+// 模块负责人：卢玉松（数据设计 / 数据库连接与配置读取）
 // 账号密码从本地 db.properties 读取（该文件被 .gitignore 忽略，不上传 GitHub）。
 // 仓库中只提供 db.properties.example 占位示例；克隆后复制并填本机密码即可运行。
 public class DBUtil {

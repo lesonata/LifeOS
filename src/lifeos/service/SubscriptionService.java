@@ -7,8 +7,8 @@ import lifeos.dao.SubscriptionDao;
 import lifeos.model.Subscription;
 import lifeos.util.DateUtil;
 
-// 模块负责人：成员A（订阅业务 / 输入校验）
-// 续费日推算调用 util.DateUtil（组长）。
+// 模块负责人：卢玉松（订阅管理模块 / 业务与输入校验）
+// 续费日推算调用 util.DateUtil（张佳乐）。
 public class SubscriptionService {
     private final SubscriptionDao dao = new SubscriptionDao();
     private final CategoryDao categoryDao = new CategoryDao();

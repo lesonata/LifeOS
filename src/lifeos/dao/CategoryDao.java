@@ -8,7 +8,7 @@ import java.util.List;
 import lifeos.model.Category;
 import lifeos.util.DBUtil;
 
-// 模块负责人：成员A（dao / 分类管理 / 删除引用校验）
+// 模块负责人：卢玉松（数据设计 / 分类数据访问 / 删除引用校验）
 public class CategoryDao {
 
     public List<Category> list() {

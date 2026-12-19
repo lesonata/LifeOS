@@ -2,8 +2,8 @@ package lifeos.model;
 
 import java.time.LocalDate;
 
-// 模块负责人：成员A（数据库实体 / 订阅管理）
-// 周期与日期推算逻辑见 util.DateUtil（组长）。
+// 模块负责人：卢玉松（数据设计 / 订阅实体）
+// 周期与日期推算逻辑见 util.DateUtil（张佳乐）。
 public class Subscription {
     private int id;
     private String name;
@@ -45,7 +45,7 @@ public class Subscription {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 
-    // 月均成本：把任意周期价格折算成每月，便于横向比较（组长口径）。
+    // 月均成本：把任意周期价格折算成每月，便于横向比较。
     public double monthlyCost() {
         return price / cycle.months;
     }

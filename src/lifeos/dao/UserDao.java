@@ -6,7 +6,7 @@ import java.sql.ResultSet;
 import lifeos.model.User;
 import lifeos.util.DBUtil;
 
-// 模块负责人：成员A（dao / 登录 / 防注入）
+// 模块负责人：卢玉松（数据设计 / 登录模块数据访问）
 public class UserDao {
 
     public User findByUsername(String username) {

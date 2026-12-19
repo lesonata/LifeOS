@@ -6,7 +6,7 @@ import java.util.List;
 import lifeos.model.MonthlySpend;
 import lifeos.util.Regression;
 
-// 模块负责人：组长（A/B 双口径预测 / 3-6-12 个月）
+// 模块负责人：张佳乐（组长 / 预测模块 / A、B 双口径对比）
 // 历史序列由订阅自动推算（含已取消订阅结束日前的费用），随结束日变化。
 // A=未来已启用订阅的计划支出（按结束日截断）；B=对历史推算序列回归外推。
 public class PredictionService {

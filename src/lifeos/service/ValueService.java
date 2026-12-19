@@ -10,7 +10,7 @@ import lifeos.model.Subscription;
 import lifeos.model.UsageRecord;
 import lifeos.util.DateUtil;
 
-// 模块负责人：组长（价值分析 / 单次成本 / 取消节省 / 性价比排行）
+// 模块负责人：张佳乐（组长 / 价值分析模块 / 单次成本与性价比排行）
 public class ValueService {
     private final SubscriptionDao subDao = new SubscriptionDao();
     private final UsageRecordDao usageDao = new UsageRecordDao();

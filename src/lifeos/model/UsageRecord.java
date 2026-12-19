@@ -2,7 +2,7 @@ package lifeos.model;
 
 import java.time.LocalDate;
 
-// 模块负责人：成员A（数据库实体 / 使用记录）
+// 模块负责人：卢玉松（数据设计 / 使用记录实体）
 public class UsageRecord {
     private int id;
     private int subscriptionId;

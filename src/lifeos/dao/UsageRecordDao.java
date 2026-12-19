@@ -10,7 +10,7 @@ import java.util.List;
 import lifeos.model.UsageRecord;
 import lifeos.util.DBUtil;
 
-// 模块负责人：成员A（dao / 使用记录 / 防注入）
+// 模块负责人：卢玉松（数据设计 / 使用记录数据访问）
 public class UsageRecordDao {
 
     public void insert(int subscriptionId, LocalDate useDate, int duration) {

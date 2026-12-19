@@ -1,6 +1,6 @@
 package lifeos.model;
 
-// 模块负责人：成员A（数据库实体 / 分类管理）
+// 模块负责人：卢玉松（数据设计 / 分类实体）
 public class Category {
     private int id;
     private String name;

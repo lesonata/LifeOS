@@ -6,7 +6,7 @@ import java.util.List;
 import lifeos.dao.MonthlySpendDao;
 import lifeos.model.MonthlySpend;
 
-// 模块负责人：成员B（月度实际支出录入 / 校验）
+// 模块负责人：陈创川（月度支出模块 / 录入与校验）
 public class SpendService {
     private final MonthlySpendDao dao = new MonthlySpendDao();
 

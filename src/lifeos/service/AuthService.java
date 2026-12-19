@@ -3,7 +3,7 @@ package lifeos.service;
 import lifeos.dao.UserDao;
 import lifeos.model.User;
 
-// 模块负责人：成员A（登录校验 / 安全）
+// 模块负责人：卢玉松（登录模块 / 账号密码校验）
 public class AuthService {
     private final UserDao userDao = new UserDao();
 

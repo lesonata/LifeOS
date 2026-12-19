@@ -5,7 +5,7 @@ import java.util.List;
 import lifeos.dao.UsageRecordDao;
 import lifeos.model.UsageRecord;
 
-// 模块负责人：成员B（使用记录 / 低摩擦打卡 / 批量补录 / 编辑时长）
+// 模块负责人：陈创川（使用记录模块 / 业务校验与批量补录）
 // 数据视为估算值，决策对误差不敏感（设计约定）。
 public class UsageService {
     private final UsageRecordDao dao = new UsageRecordDao();

@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lifeos.model.Cycle;
 
-// 模块负责人：组长（日期边界 / 续费推算）
+// 模块负责人：张佳乐（组长 / 系统总体设计 / 日期边界与续费推算）
 // 设计约定：LocalDate.plusMonths 对月末自动钳制（1-31 +1月 = 2-28/29），
 // 连续调用时会保持钳制后的日期（如 2-28 +1月 = 3-28），作为本系统的续费日简化规则。
 public class DateUtil {

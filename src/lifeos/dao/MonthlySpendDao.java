@@ -8,7 +8,7 @@ import java.util.List;
 import lifeos.model.MonthlySpend;
 import lifeos.util.DBUtil;
 
-// 模块负责人：成员A（dao / 月度支出 / 防注入）
+// 模块负责人：卢玉松（数据设计 / 月度支出数据访问）
 public class MonthlySpendDao {
 
     // 同月重复保存则覆盖（upsert）。

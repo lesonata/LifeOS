@@ -3,8 +3,13 @@ package lifeos.view;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.YearMonth;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -15,117 +20,167 @@ import javax.swing.SwingUtilities;
 import lifeos.model.Subscription;
 import lifeos.model.User;
 import lifeos.service.ReminderService;
-import lifeos.service.SpendService;
-import lifeos.service.SubscriptionService;
+import lifeos.service.StatsService;
 
-// 模块负责人：成员B（主窗口 / 左导航 + 右内容布局）
+// 模块负责人：陈创川（交互界面 / 主窗口框架 / 顶栏当月收支状态）
+// 顶部实时展示当月“已支出（已到期）”与“待支出（未到期）”，左侧提供高亮切换导航。
 public class MainFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
-    private final JLabel totalLabel = new JLabel("", SwingConstants.RIGHT);
-    private final SubscriptionService subService = new SubscriptionService();
-    private final SpendService spendService = new SpendService();
-    private final UsagePanel usagePanel = new UsagePanel();
-    private final ValuePanel valuePanel = new ValuePanel();
-    private final PredictionPanel predictionPanel = new PredictionPanel();
+    private final JLabel spentLabel = new JLabel("", SwingConstants.RIGHT);
+    private final JLabel upcomingLabel = new JLabel("", SwingConstants.RIGHT);
+    private final JLabel monthTag = new JLabel("", SwingConstants.RIGHT);
+    private final StatsService statsService = new StatsService();
+    private final Map<String, JButton> navButtons = new LinkedHashMap<>();
+    private final Map<String, Runnable> refreshers = new LinkedHashMap<>();
 
     public MainFrame(User user) {
         super("LifeOS - 个人数字服务与订阅价值分析系统");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(980, 620);
+        setSize(1120, 700);
+        setMinimumSize(new Dimension(960, 600));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // 顶部标题栏
+        // 顶部标题栏：左侧品牌与用户，右侧当月已支出 / 待支出
         JPanel top = new JPanel(new BorderLayout());
         top.setBackground(UiTheme.NAV);
-        JLabel title = new JLabel("  LifeOS");
+        top.setPreferredSize(new Dimension(0, 56));
+        top.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 18));
+
+        JPanel leftTop = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 14));
+        leftTop.setBackground(UiTheme.NAV);
+        JLabel title = new JLabel("LifeOS");
         title.setFont(UiTheme.TITLE);
         title.setForeground(Color.WHITE);
-        totalLabel.setFont(UiTheme.BOLD);
-        totalLabel.setForeground(new Color(134, 239, 172));
-        totalLabel.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 18));
-        top.add(title, BorderLayout.WEST);
-        top.add(totalLabel, BorderLayout.EAST);
-        top.setPreferredSize(new java.awt.Dimension(0, 52));
+        String userName = (user == null || user.getUsername() == null) ? "admin" : user.getUsername();
+        JLabel userBadge = new JLabel("当前用户：" + userName);
+        userBadge.setFont(UiTheme.SMALL);
+        userBadge.setForeground(UiTheme.NAV_TEXT);
+        leftTop.add(title);
+        leftTop.add(userBadge);
+
+        JPanel rightTop = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 16));
+        rightTop.setBackground(UiTheme.NAV);
+        monthTag.setFont(UiTheme.SMALL);
+        monthTag.setForeground(UiTheme.NAV_TEXT);
+        spentLabel.setFont(UiTheme.BOLD);
+        spentLabel.setForeground(new Color(134, 239, 172));   // 浅绿：当月已支出
+        upcomingLabel.setFont(UiTheme.BOLD);
+        upcomingLabel.setForeground(new Color(253, 224, 71)); // 浅黄：当月待支出
+        rightTop.add(monthTag);
+        rightTop.add(spentLabel);
+        rightTop.add(upcomingLabel);
+
+        top.add(leftTop, BorderLayout.WEST);
+        top.add(rightTop, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
-        // 左侧导航
+        // 左侧导航栏
+        JPanel navWrap = new JPanel(new BorderLayout());
+        navWrap.setBackground(UiTheme.NAV);
+        navWrap.setPreferredSize(new Dimension(168, 0));
         JPanel nav = new JPanel(new GridLayout(0, 1, 0, 2));
         nav.setBackground(UiTheme.NAV);
-        nav.setPreferredSize(new java.awt.Dimension(150, 0));
-        JButton bSub = UiTheme.navButton("订阅管理");
-        JButton bCat = UiTheme.navButton("分类管理");
-        JButton bUsage = UiTheme.navButton("使用记录");
-        JButton bSpend = UiTheme.navButton("月度支出");
-        JButton bStats = UiTheme.navButton("费用统计");
-        JButton bRemind = UiTheme.navButton("续费提醒");
-        JButton bCharts = UiTheme.navButton("图表");
-        JButton bValue = UiTheme.navButton("价值分析");
-        JButton bPred = UiTheme.navButton("预测对比");
-        nav.add(bSub);
-        nav.add(bCat);
-        nav.add(bUsage);
-        nav.add(bSpend);
-        nav.add(bStats);
-        nav.add(bRemind);
-        nav.add(bCharts);
-        nav.add(bValue);
-        nav.add(bPred);
-        add(nav, BorderLayout.WEST);
+        nav.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
 
-        // 右侧内容（卡片切换）
+        addNavButton(nav, "dash", "总览首页");
+        addNavButton(nav, "sub", "订阅管理");
+        addNavButton(nav, "cat", "分类管理");
+        addNavButton(nav, "usage", "使用记录");
+        addNavButton(nav, "spend", "月度支出");
+        addNavButton(nav, "stats", "费用统计");
+        addNavButton(nav, "remind", "续费提醒");
+        addNavButton(nav, "charts", "图表分析");
+        addNavButton(nav, "value", "价值分析");
+        addNavButton(nav, "pred", "预测对比");
+
+        navWrap.add(nav, BorderLayout.NORTH);
+        JLabel footerTip = new JLabel("<html><center>Java 课程设计<br>张佳乐 · 卢玉松 · 陈创川</center></html>", SwingConstants.CENTER);
+        footerTip.setFont(UiTheme.SMALL);
+        footerTip.setForeground(new Color(148, 163, 184));
+        footerTip.setBorder(BorderFactory.createEmptyBorder(10, 8, 14, 8));
+        navWrap.add(footerTip, BorderLayout.SOUTH);
+        add(navWrap, BorderLayout.WEST);
+
+        // 右侧卡片区
         content.setBackground(UiTheme.BG);
-        Runnable refreshTotal = this::refreshTotal;
-        SubscriptionPanel subscriptionPanel = new SubscriptionPanel(refreshTotal);
+        Runnable refreshHeader = this::refreshTotal;
+
+        DashboardPanel dashboardPanel = new DashboardPanel(this::switchTo);
+        SubscriptionPanel subscriptionPanel = new SubscriptionPanel(refreshHeader);
         CategoryPanel categoryPanel = new CategoryPanel();
-        SpendPanel spendPanel = new SpendPanel(refreshTotal);
+        UsagePanel usagePanel = new UsagePanel();
+        SpendPanel spendPanel = new SpendPanel(refreshHeader);
         StatsPanel statsPanel = new StatsPanel();
         ReminderPanel reminderPanel = new ReminderPanel();
         ChartsPanel chartsPanel = new ChartsPanel();
-        content.add(subscriptionPanel, "sub");
-        content.add(categoryPanel, "cat");
-        content.add(usagePanel, "usage");
-        content.add(spendPanel, "spend");
-        content.add(statsPanel, "stats");
-        content.add(reminderPanel, "remind");
-        content.add(chartsPanel, "charts");
-        content.add(valuePanel, "value");
-        content.add(predictionPanel, "pred");
+        ValuePanel valuePanel = new ValuePanel();
+        PredictionPanel predictionPanel = new PredictionPanel();
+
+        registerPage("dash", dashboardPanel, dashboardPanel::refresh);
+        registerPage("sub", subscriptionPanel, subscriptionPanel::refresh);
+        registerPage("cat", categoryPanel, categoryPanel::refresh);
+        registerPage("usage", usagePanel, usagePanel::refresh);
+        registerPage("spend", spendPanel, spendPanel::refresh);
+        registerPage("stats", statsPanel, statsPanel::refresh);
+        registerPage("remind", reminderPanel, reminderPanel::refresh);
+        registerPage("charts", chartsPanel, chartsPanel::refresh);
+        registerPage("value", valuePanel, valuePanel::refresh);
+        registerPage("pred", predictionPanel, predictionPanel::refresh);
+
         add(content, BorderLayout.CENTER);
 
-        bSub.addActionListener(e -> { subscriptionPanel.refresh(); refreshTotal(); cards.show(content, "sub"); });
-        bCat.addActionListener(e -> { categoryPanel.refresh(); cards.show(content, "cat"); });
-        bUsage.addActionListener(e -> { usagePanel.refresh(); cards.show(content, "usage"); });
-        bSpend.addActionListener(e -> { spendPanel.refresh(); refreshTotal(); cards.show(content, "spend"); });
-        bStats.addActionListener(e -> { statsPanel.refresh(); cards.show(content, "stats"); });
-        bRemind.addActionListener(e -> { reminderPanel.refresh(); cards.show(content, "remind"); });
-        bCharts.addActionListener(e -> { chartsPanel.refresh(); cards.show(content, "charts"); });
-        bValue.addActionListener(e -> { valuePanel.refresh(); cards.show(content, "value"); });
-        bPred.addActionListener(e -> { predictionPanel.refresh(); cards.show(content, "pred"); });
-
+        switchTo("dash");
         refreshTotal();
         showReminderPopup();
     }
 
-    // 登录时弹窗提示 7 天内到期订阅（成员B）。
+    private void addNavButton(JPanel nav, String key, String text) {
+        JButton b = UiTheme.navButton(text);
+        b.addActionListener(e -> switchTo(key));
+        navButtons.put(key, b);
+        nav.add(b);
+    }
+
+    private void registerPage(String key, JPanel panel, Runnable refresher) {
+        content.add(panel, key);
+        refreshers.put(key, refresher);
+    }
+
+    // 切换页面并高亮当前导航项，同时刷新页面与顶栏金额
+    private void switchTo(String key) {
+        Runnable r = refreshers.get(key);
+        if (r != null) r.run();
+        refreshTotal();
+        for (Map.Entry<String, JButton> entry : navButtons.entrySet()) {
+            UiTheme.setNavActive(entry.getValue(), entry.getKey().equals(key));
+        }
+        cards.show(content, key);
+    }
+
+    // 登录时弹窗提示未来 7 天内到期的订阅
     private void showReminderPopup() {
         SwingUtilities.invokeLater(() -> {
             java.util.List<Subscription> due = new ReminderService().upcoming(7);
             if (due.isEmpty()) return;
-            StringBuilder sb = new StringBuilder("以下订阅将在 7 天内续费:\n");
-            for (Subscription s : due)
-                sb.append("  ").append(s.getName()).append("  ").append(s.getNextRenewal()).append("\n");
+            StringBuilder sb = new StringBuilder("以下订阅将在 7 天内续费，请留意：\n\n");
+            for (Subscription s : due) {
+                sb.append("• ").append(s.getName())
+                  .append("  （").append(s.getNextRenewal())
+                  .append("，¥ ").append(String.format("%.2f", s.getPrice())).append("）\n");
+            }
             JOptionPane.showMessageDialog(this, sb.toString(), "续费提醒", JOptionPane.WARNING_MESSAGE);
         });
     }
 
+    // 顶栏实时展示当月“已支出（已到期扣费）”与“待支出（本月尚未到期）”
     private void refreshTotal() {
-        Double actual = spendService.currentActual();
-        if (actual != null) {
-            totalLabel.setText(String.format("%s 已登记实际支出 ¥ %.2f", YearMonth.now(), actual));
-        } else {
-            totalLabel.setText(String.format("%s 生效订阅月均 ¥ %.2f（实际未填）", YearMonth.now(), subService.monthlyTotal()));
-        }
+        YearMonth now = YearMonth.now();
+        double spent = statsService.spentSoFarForMonth(now);
+        double upcoming = statsService.upcomingForMonth(now);
+        monthTag.setText(now + "：");
+        spentLabel.setText(String.format("已支出 ¥ %.2f", spent));
+        upcomingLabel.setText(String.format("待支出 ¥ %.2f", upcoming));
     }
 }

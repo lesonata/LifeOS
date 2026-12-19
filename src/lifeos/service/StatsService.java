@@ -13,13 +13,13 @@ import lifeos.model.MonthlySpend;
 import lifeos.model.Subscription;
 import lifeos.util.DateUtil;
 
-// 模块负责人：成员B（费用统计 / 多维聚合）
-// 分类口径=生效订阅月均成本；月度口径优先用实际支出，无实际数据时回退计划推算。
+// 模块负责人：陈创川（费用统计 / 多维聚合 / 本月已支出与待支出拆分）
+// 分类口径=生效订阅月均成本；月度口径=近12个月自动推算为主，有手动登记的月份用手动金额覆盖。
 public class StatsService {
     private final SubscriptionDao subDao = new SubscriptionDao();
     private final MonthlySpendDao spendDao = new MonthlySpendDao();
 
-    // 分类统计：{分类名, 月均成本合计}
+    // 分类统计：{分类名, 月均成本合计}（仅统计今天正在生效的订阅）
     public List<Object[]> byCategory() {
         Map<String, Double> map = new LinkedHashMap<>();
         LocalDate today = LocalDate.now();
@@ -33,34 +33,60 @@ public class StatsService {
         return out;
     }
 
-    // 月度统计：{yyyy-MM, 金额}，优先实际支出，否则回退近12个月计划推算。
-    public List<Object[]> byMonth() {
-        List<MonthlySpend> actual = spendDao.list();
-        Map<String, Double> map = new TreeMap<>();
-        if (!actual.isEmpty()) {
-            for (MonthlySpend m : actual) map.put(m.getYm(), m.getAmount());
-        } else {
-            LocalDate to = LocalDate.now();
-            LocalDate from = to.minusMonths(11).withDayOfMonth(1);
-            for (Subscription s : subDao.list()) {
-                if (!s.isActive()) continue;
-                for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), from, s.capTo(to))) {
-                    map.merge(YearMonth.from(d).toString(), s.getPrice(), Double::sum);
+    // 近 12 个月月度统计：{yyyy-MM, 金额, 来源}
+    // 先按订阅生成完整 12 个月（本月仅统计到今天，不含未到期扣费），再把手动登记过的月份覆盖上去。
+    public List<Object[]> byMonthDetailed() {
+        LocalDate today = LocalDate.now();
+        YearMonth first = YearMonth.from(today).minusMonths(11);
+        YearMonth last = YearMonth.from(today);
+
+        Map<String, Double> amountMap = new TreeMap<>();
+        Map<String, String> sourceMap = new TreeMap<>();
+        for (YearMonth m = first; !m.isAfter(last); m = m.plusMonths(1)) {
+            amountMap.put(m.toString(), 0.0);
+            sourceMap.put(m.toString(), "自动推算");
+        }
+
+        // 先按订阅推算近 12 个月（截止今天，未到期的不计入本月已支出）
+        for (Subscription s : subDao.list()) {
+            if (!s.isActive()) continue;
+            LocalDate end = s.capTo(today);
+            for (LocalDate d : DateUtil.renewals(s.getStartDate(), s.getCycle(), first.atDay(1), end)) {
+                String key = YearMonth.from(d).toString();
+                if (amountMap.containsKey(key)) {
+                    amountMap.merge(key, s.getPrice(), Double::sum);
                 }
             }
         }
+
+        // 手动登记过的月份覆盖对应月份，避免因为只填了某一个月而丢掉其他月份
+        for (MonthlySpend m : spendDao.list()) {
+            amountMap.put(m.getYm(), m.getAmount());
+            sourceMap.put(m.getYm(), "手动登记");
+        }
+
         List<Object[]> out = new ArrayList<>();
-        map.forEach((k, v) -> out.add(new Object[]{k, v}));
+        for (String key : amountMap.keySet()) {
+            out.add(new Object[]{key, amountMap.get(key), sourceMap.get(key)});
+        }
         return out;
     }
 
-    // 年度统计：该年有实际支出记录时优先汇总实际支出，否则回退为订阅推算（截至今天）。
+    // 兼容旧接口：{yyyy-MM, 金额}
+    public List<Object[]> byMonth() {
+        List<Object[]> out = new ArrayList<>();
+        for (Object[] row : byMonthDetailed()) {
+            out.add(new Object[]{row[0], row[1]});
+        }
+        return out;
+    }
+
+    // 年度统计：该年有手动登记记录时优先汇总手动记录，否则回退为订阅推算（截至今天）。
     public double byYear(int year) {
         if (year < 1 || year > 9999) throw new IllegalArgumentException("年份应在 1 到 9999 之间");
         double sum = 0;
         boolean hasActualForYear = false;
-        List<MonthlySpend> actual = spendDao.list();
-        for (MonthlySpend m : actual) {
+        for (MonthlySpend m : spendDao.list()) {
             if (YearMonth.parse(m.getYm()).getYear() == year) {
                 sum += m.getAmount();
                 hasActualForYear = true;
@@ -77,10 +103,33 @@ public class StatsService {
         return sum;
     }
 
-    // 某月"应支出"（计划口径）：该月内所有生效订阅续费金额之和，结束日后的不再计入。
-    public double planForMonth(YearMonth ym) {
+    // 某月“已支出”（仅统计截至今天的已到期扣费；未来月份返回 0，过去月份统计整月）。
+    public double spentSoFarForMonth(YearMonth ym) {
         LocalDate from = ym.atDay(1);
-        LocalDate to = ym.atEndOfMonth();
+        LocalDate today = LocalDate.now();
+        LocalDate monthEnd = ym.atEndOfMonth();
+        if (from.isAfter(today)) return 0;
+        LocalDate to = monthEnd.isAfter(today) ? today : monthEnd;
+        return sumRenewals(from, to);
+    }
+
+    // 某月“待支出”（仅统计今天之后到月末尚未扣费的续费；过去月份返回 0）。
+    public double upcomingForMonth(YearMonth ym) {
+        LocalDate today = LocalDate.now();
+        LocalDate monthStart = ym.atDay(1);
+        LocalDate monthEnd = ym.atEndOfMonth();
+        if (!monthEnd.isAfter(today)) return 0;
+        LocalDate from = today.isBefore(monthStart) ? monthStart : today.plusDays(1);
+        return sumRenewals(from, monthEnd);
+    }
+
+    // 某月“应支出/预计总支出”：整月内所有启用订阅的续费金额之和（结束日后不计入）。
+    public double planForMonth(YearMonth ym) {
+        return sumRenewals(ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    private double sumRenewals(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) return 0;
         double sum = 0;
         for (Subscription s : subDao.list()) {
             if (!s.isActive()) continue;
@@ -127,7 +176,7 @@ public class StatsService {
         return out;
     }
 
-    // 近 monthsBack 个月按分类的支出（同样尊重结束日）。
+    // 近 monthsBack 个月按分类的支出（同样尊重结束日，截至今天）。
     public List<Object[]> categoryDerived(int monthsBack) {
         Map<String, Double> map = new LinkedHashMap<>();
         LocalDate windowStart = YearMonth.now().minusMonths(monthsBack - 1).atDay(1);

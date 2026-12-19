@@ -1,6 +1,6 @@
 package lifeos.model;
 
-// 模块负责人：成员A（数据库实体 / 月度实际支出）
+// 模块负责人：卢玉松（数据设计 / 月度实际支出实体）
 // ym 格式 'yyyy-MM'，用于手动登记月度实际支出，供月度/年度统计优先使用。
 public class MonthlySpend {
     private String ym;

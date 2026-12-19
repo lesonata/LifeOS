@@ -7,7 +7,7 @@ import lifeos.dao.SubscriptionDao;
 import lifeos.model.Subscription;
 import lifeos.util.DateUtil;
 
-// 模块负责人：成员B（续费提醒 / 到期扫描）
+// 模块负责人：陈创川（续费提醒模块 / 到期扫描）
 public class ReminderService {
     private final SubscriptionDao dao = new SubscriptionDao();
 
