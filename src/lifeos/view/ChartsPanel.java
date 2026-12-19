@@ -12,7 +12,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import lifeos.service.StatsService;
 
-// 模块负责人：陈创川（图表显示 / 分类占比饼图 + 支出趋势柱状图）
+// 模块负责人：陈创川（图表显示 / 分类占比环形图 + 支出趋势柱状图）
 // 数据由订阅周期自动推算（截至今天，结束日后不再计入）。
 public class ChartsPanel extends JPanel {
     private final StatsService service = new StatsService();
@@ -21,9 +21,9 @@ public class ChartsPanel extends JPanel {
     private final JComboBox<String> gran = new JComboBox<>(new String[]{"按月", "按3个月", "按6个月"});
 
     public ChartsPanel() {
-        setLayout(new BorderLayout(12, 12));
+        setLayout(new BorderLayout(10, 10));
         setBackground(UiTheme.BG);
-        setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JPanel topCard = UiTheme.cardPanel();
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
@@ -33,11 +33,11 @@ public class ChartsPanel extends JPanel {
         controls.add(new JLabel("趋势粒度："));
         controls.add(gran);
         controls.add(refresh);
-        topCard.add(controls, BorderLayout.WEST);
-        topCard.add(UiTheme.hintLabel("图表统计近 12 个月截至今天的订阅扣费估算"), BorderLayout.EAST);
+        topCard.add(controls, BorderLayout.CENTER);
+        topCard.add(UiTheme.hintLabel("图表统计近 12 个月截至今天的订阅扣费估算"), BorderLayout.SOUTH);
         add(topCard, BorderLayout.NORTH);
 
-        JPanel grid = new JPanel(new GridLayout(1, 2, 12, 0));
+        JPanel grid = new JPanel(new GridLayout(1, 2, 10, 0));
         grid.setBackground(UiTheme.BG);
 
         JPanel p1 = UiTheme.cardPanel();

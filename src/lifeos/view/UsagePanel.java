@@ -1,8 +1,12 @@
 package lifeos.view;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
@@ -203,26 +207,53 @@ public class UsagePanel extends JPanel {
         JDialog dlg = new JDialog();
         dlg.setTitle((existing == null ? "记一次 - " : "编辑记录 - ") + s.getName());
         dlg.setModal(true);
-        dlg.setSize(360, 210);
+        dlg.setSize(430, 240);
+        dlg.setMinimumSize(new Dimension(410, 220));
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout());
         dlg.getContentPane().setBackground(UiTheme.BG);
 
         JPanel wrap = new JPanel(new BorderLayout());
         wrap.setBackground(UiTheme.BG);
-        wrap.setBorder(BorderFactory.createEmptyBorder(14, 16, 8, 16));
-        JPanel form = new JPanel(new GridLayout(2, 2, 10, 12));
+        wrap.setBorder(BorderFactory.createEmptyBorder(16, 18, 8, 18));
+        JPanel form = new JPanel(new GridBagLayout());
         form.setBackground(UiTheme.CARD);
         form.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(UiTheme.BORDER, 1),
-            BorderFactory.createEmptyBorder(12, 12, 12, 12)
+            BorderFactory.createEmptyBorder(14, 16, 14, 16)
         ));
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.insets = new Insets(6, 4, 6, 4);
+        gc.anchor = GridBagConstraints.WEST;
+
         JTextField date = new JTextField(existing == null ? LocalDate.now().toString() : existing.getUseDate().toString());
         JTextField dur = new JTextField(existing == null ? "0" : String.valueOf(existing.getDuration()));
-        date.setFont(UiTheme.BASE);
-        dur.setFont(UiTheme.BASE);
-        form.add(new JLabel("日期(yyyy-MM-dd)：")); form.add(date);
-        form.add(new JLabel("时长(分钟)：")); form.add(dur);
+        for (JTextField f : new JTextField[]{date, dur}) {
+            f.setFont(UiTheme.BASE);
+            f.setPreferredSize(new Dimension(180, 34));
+            f.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UiTheme.BORDER, 1),
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)
+            ));
+        }
+
+        JLabel dateLabel = new JLabel("日期(yyyy-MM-dd)：");
+        dateLabel.setFont(UiTheme.BOLD);
+        dateLabel.setForeground(UiTheme.TEXT);
+        JLabel durLabel = new JLabel("时长(分钟)：");
+        durLabel.setFont(UiTheme.BOLD);
+        durLabel.setForeground(UiTheme.TEXT);
+
+        gc.gridx = 0; gc.gridy = 0; gc.weightx = 0; gc.fill = GridBagConstraints.NONE;
+        form.add(dateLabel, gc);
+        gc.gridx = 1; gc.gridy = 0; gc.weightx = 1; gc.fill = GridBagConstraints.HORIZONTAL;
+        form.add(date, gc);
+
+        gc.gridx = 0; gc.gridy = 1; gc.weightx = 0; gc.fill = GridBagConstraints.NONE;
+        form.add(durLabel, gc);
+        gc.gridx = 1; gc.gridy = 1; gc.weightx = 1; gc.fill = GridBagConstraints.HORIZONTAL;
+        form.add(dur, gc);
+
         wrap.add(form, BorderLayout.CENTER);
         dlg.add(wrap, BorderLayout.CENTER);
 

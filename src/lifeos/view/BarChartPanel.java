@@ -11,7 +11,7 @@ import java.util.List;
 import javax.swing.JPanel;
 
 // 模块负责人：陈创川（图表显示 / 自绘柱状图）
-// 使用 Graphics2D 双缓冲绘制，支持实际（深色）与预测（浅色）分色显示。
+// 使用 Graphics2D 双缓冲绘制，支持实际（深色）与预测（浅色）分色及宽度自适应。
 public class BarChartPanel extends JPanel {
     private List<String> labels = new ArrayList<>();
     private List<Double> values = new ArrayList<>();
@@ -20,7 +20,8 @@ public class BarChartPanel extends JPanel {
     public BarChartPanel() {
         setBackground(Color.WHITE);
         setDoubleBuffered(true);
-        setPreferredSize(new Dimension(420, 280));
+        setPreferredSize(new Dimension(320, 260));
+        setMinimumSize(new Dimension(240, 220));
     }
 
     public void setData(List<String> l, List<Double> v, int forecastFrom) {
@@ -46,10 +47,16 @@ public class BarChartPanel extends JPanel {
             return;
         }
 
-        int left = 54, bottom = getHeight() - 36, top = 26, right = getWidth() - 18;
-        int chartH = bottom - top;
         double max = 1;
         for (double v : values) max = Math.max(max, v);
+
+        // 按最大刻度宽度动态计算左边距，防止 Y 轴数字被裁掉
+        int left = Math.max(44, fm.stringWidth(String.format("%.0f", max)) + 14);
+        int bottom = getHeight() - 34;
+        int top = 26;
+        int right = getWidth() - 16;
+        int chartW = Math.max(1, right - left);
+        int chartH = Math.max(1, bottom - top);
 
         // 绘制横向辅助网格线与 Y 轴刻度
         int steps = 4;
@@ -62,9 +69,14 @@ public class BarChartPanel extends JPanel {
             g2.drawString(tick, left - fm.stringWidth(tick) - 8, y + fm.getAscent() / 2 - 1);
         }
 
+        // 根据每个柱子的可用宽度自动计算 X 轴标签显示间隔，避免拥挤重叠
+        int slot = Math.max(1, chartW / n);
+        int bw = Math.max(6, Math.min(48, (int) (slot * 0.58)));
+        int maxLabelW = 0;
+        for (String lb : labels) maxLabelW = Math.max(maxLabelW, fm.stringWidth(lb));
+        int labelStep = Math.max(1, (int) Math.ceil((maxLabelW + 8.0) / slot));
+
         // 绘制柱体、顶部数值和 X 轴标签
-        int slot = Math.max(1, (right - left) / n);
-        int bw = Math.max(8, Math.min(48, (int) (slot * 0.58)));
         for (int i = 0; i < n; i++) {
             double v = Math.max(0, values.get(i));
             int h = (int) Math.round(v / max * chartH);
@@ -73,13 +85,16 @@ public class BarChartPanel extends JPanel {
             g2.fillRect(x, bottom - h, bw, h);
 
             String val = String.format("%.0f", v);
-            g2.setColor(UiTheme.TEXT);
             int vx = x + (bw - fm.stringWidth(val)) / 2;
-            g2.drawString(val, vx, bottom - h - 6);
+            if (slot >= fm.stringWidth(val) + 2) {
+                g2.setColor(UiTheme.TEXT);
+                g2.drawString(val, vx, bottom - h - 6);
+            }
 
-            if (n <= 10 || i % 2 == 0) {
+            if (i % labelStep == 0) {
                 String lb = labels.get(i);
                 int lx = x + (bw - fm.stringWidth(lb)) / 2;
+                lx = Math.max(left, Math.min(right - fm.stringWidth(lb), lx));
                 g2.setColor(UiTheme.MUTED);
                 g2.drawString(lb, lx, bottom + 18);
             }

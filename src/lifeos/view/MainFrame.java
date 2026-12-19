@@ -3,9 +3,11 @@ package lifeos.view;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.Toolkit;
 import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -37,8 +39,12 @@ public class MainFrame extends JFrame {
     public MainFrame(User user) {
         super("LifeOS - 个人数字服务与订阅价值分析系统");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1120, 700);
-        setMinimumSize(new Dimension(960, 600));
+        // 按当前屏幕可用尺寸自适应窗口大小，避免小屏或高缩放下被裁切
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        int winW = Math.max(920, Math.min(1180, screen.width - 80));
+        int winH = Math.max(580, Math.min(740, screen.height - 80));
+        setSize(winW, winH);
+        setMinimumSize(new Dimension(880, 560));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
@@ -57,8 +63,22 @@ public class MainFrame extends JFrame {
         JLabel userBadge = new JLabel("当前用户：" + userName);
         userBadge.setFont(UiTheme.SMALL);
         userBadge.setForeground(UiTheme.NAV_TEXT);
+        JButton logoutBtn = new JButton("退出登录");
+        logoutBtn.setFont(UiTheme.SMALL);
+        logoutBtn.setForeground(UiTheme.NAV_TEXT);
+        logoutBtn.setBackground(new Color(51, 65, 85));
+        logoutBtn.setFocusPainted(false);
+        logoutBtn.setContentAreaFilled(false);
+        logoutBtn.setOpaque(true);
+        logoutBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        logoutBtn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(100, 116, 139), 1),
+            BorderFactory.createEmptyBorder(3, 10, 3, 10)
+        ));
+        logoutBtn.addActionListener(e -> doLogout());
         leftTop.add(title);
         leftTop.add(userBadge);
+        leftTop.add(logoutBtn);
 
         JPanel rightTop = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 16));
         rightTop.setBackground(UiTheme.NAV);
@@ -79,7 +99,7 @@ public class MainFrame extends JFrame {
         // 左侧导航栏
         JPanel navWrap = new JPanel(new BorderLayout());
         navWrap.setBackground(UiTheme.NAV);
-        navWrap.setPreferredSize(new Dimension(168, 0));
+        navWrap.setPreferredSize(new Dimension(156, 0));
         JPanel nav = new JPanel(new GridLayout(0, 1, 0, 2));
         nav.setBackground(UiTheme.NAV);
         nav.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
@@ -167,6 +187,16 @@ public class MainFrame extends JFrame {
             }
             JOptionPane.showMessageDialog(this, sb.toString(), "续费提醒", JOptionPane.WARNING_MESSAGE);
         });
+    }
+
+    // 退出当前账号并返回登录界面
+    private void doLogout() {
+        int choice = JOptionPane.showConfirmDialog(this, "确认退出当前账号并返回登录界面？",
+            "退出登录", JOptionPane.YES_NO_OPTION);
+        if (choice == JOptionPane.YES_OPTION) {
+            new LoginFrame().setVisible(true);
+            dispose();
+        }
     }
 
     // 顶栏实时展示当月“已支出（已到期扣费）”与“待支出（本月尚未到期）”
