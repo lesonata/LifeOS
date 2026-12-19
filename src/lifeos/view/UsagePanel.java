@@ -147,8 +147,12 @@ public class UsagePanel extends JPanel {
             UsageRecord r = selectedRecord();
             if (r == null) { JOptionPane.showMessageDialog(detailDlg, "请选择一条记录"); return; }
             if (JOptionPane.showConfirmDialog(detailDlg, "确认删除该记录?", "确认", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
-            usageService.delete(r.getId());
-            afterChange();
+            try {
+                usageService.delete(r.getId());
+                afterChange();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(detailDlg, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+            }
         });
         back.addActionListener(e -> detailDlg.dispose());
 
@@ -186,9 +190,12 @@ public class UsagePanel extends JPanel {
                 }
                 dlg.dispose();
                 afterChange();
+            } catch (java.time.format.DateTimeParseException dte) {
+                JOptionPane.showMessageDialog(dlg, "日期格式应为 yyyy-MM-dd", "错误", JOptionPane.ERROR_MESSAGE);
+            } catch (NumberFormatException nfe) {
+                JOptionPane.showMessageDialog(dlg, "时长必须是整数", "错误", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dlg, "日期格式 yyyy-MM-dd，时长为整数: " + ex.getMessage(),
-                    "错误", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(dlg, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
             }
         });
         dlg.setVisible(true);
@@ -216,9 +223,17 @@ public class UsagePanel extends JPanel {
         ok.addActionListener(e -> {
             List<Integer> ids = new ArrayList<>();
             for (int i = 0; i < checks.size(); i++) if (checks.get(i).isSelected()) ids.add(subs.get(i).getId());
-            usageService.batch(ids);
-            dlg.dispose();
-            afterChange();
+            if (ids.isEmpty()) {
+                JOptionPane.showMessageDialog(dlg, "请至少勾选一个订阅");
+                return;
+            }
+            try {
+                usageService.batch(ids);
+                dlg.dispose();
+                afterChange();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dlg, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+            }
         });
         dlg.setVisible(true);
     }

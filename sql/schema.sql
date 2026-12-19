@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS usage_record (
   FOREIGN KEY (subscription_id) REFERENCES subscription(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 月度实际支出表（B 回归输入）
+-- 月度实际支出表（手动登记各月实际支出，用于月度/年度统计）
 CREATE TABLE IF NOT EXISTS monthly_spend (
   ym     VARCHAR(7) PRIMARY KEY,               -- '2026-11'
   amount DECIMAL(10,2) NOT NULL,

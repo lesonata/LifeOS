@@ -54,16 +54,19 @@ public class StatsService {
         return out;
     }
 
+    // 年度统计：该年有实际支出记录时优先汇总实际支出，否则回退为订阅推算（截至今天）。
     public double byYear(int year) {
         if (year < 1 || year > 9999) throw new IllegalArgumentException("年份应在 1 到 9999 之间");
         double sum = 0;
+        boolean hasActualForYear = false;
         List<MonthlySpend> actual = spendDao.list();
-        if (!actual.isEmpty()) {
-            for (MonthlySpend m : actual) {
-                if (YearMonth.parse(m.getYm()).getYear() == year) sum += m.getAmount();
+        for (MonthlySpend m : actual) {
+            if (YearMonth.parse(m.getYm()).getYear() == year) {
+                sum += m.getAmount();
+                hasActualForYear = true;
             }
-            return sum;
         }
+        if (hasActualForYear) return sum;
         LocalDate from = LocalDate.of(year, 1, 1);
         LocalDate to = LocalDate.of(year, 12, 31);
         if (to.isAfter(LocalDate.now())) to = LocalDate.now();

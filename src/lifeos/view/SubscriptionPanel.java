@@ -157,6 +157,8 @@ public class SubscriptionPanel extends JPanel {
                 refreshTotal.run();
             } catch (NumberFormatException nfe) {
                 JOptionPane.showMessageDialog(dlg, "价格必须是数字", "错误", JOptionPane.ERROR_MESSAGE);
+            } catch (java.time.format.DateTimeParseException dte) {
+                JOptionPane.showMessageDialog(dlg, "日期格式应为 yyyy-MM-dd", "错误", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(dlg, ex.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
             }

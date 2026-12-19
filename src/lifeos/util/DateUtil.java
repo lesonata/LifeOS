@@ -7,7 +7,7 @@ import lifeos.model.Cycle;
 
 // 模块负责人：组长（日期边界 / 续费推算）
 // 设计约定：LocalDate.plusMonths 对月末自动钳制（1-31 +1月 = 2-28/29），
-// 该行为作为本系统的续费日约定，边界用例由单元测试覆盖。
+// 连续调用时会保持钳制后的日期（如 2-28 +1月 = 3-28），作为本系统的续费日简化规则。
 public class DateUtil {
 
     // 按周期累加一次（月+1 / 季+3 / 年+12）。
@@ -25,7 +25,7 @@ public class DateUtil {
         return d;
     }
 
-    // 生成 [from, to] 区间内某订阅的全部续费日（统计/预测共用，成员B 调用）。
+    // 生成 [from, to] 区间内某订阅的全部续费日（供统计、价值分析等模块调用）。
     public static List<LocalDate> renewals(LocalDate start, Cycle c, LocalDate from, LocalDate to) {
         List<LocalDate> out = new ArrayList<>();
         for (LocalDate d = start; !d.isAfter(to); d = plusCycle(d, c)) {

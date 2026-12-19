@@ -13,6 +13,7 @@ public class SubscriptionService {
     private final SubscriptionDao dao = new SubscriptionDao();
     private final CategoryDao categoryDao = new CategoryDao();
 
+    // 查询订阅列表，并按当前日期动态计算下次续费日（未启用或超过结束日时置为 null，仅用于展示）。
     public List<Subscription> list() {
         List<Subscription> subscriptions = dao.list();
         LocalDate today = LocalDate.now();
@@ -45,6 +46,7 @@ public class SubscriptionService {
             throw new IllegalArgumentException("所选分类不存在，请先创建分类");
     }
 
+    // 新增订阅；数据库 next_renewal 字段非空，这里始终保存推算出的续费日。
     public void add(Subscription s) {
         validate(s);
         s.setName(s.getName().trim());
@@ -53,6 +55,7 @@ public class SubscriptionService {
         dao.insert(s);
     }
 
+    // 修改订阅；同样重新推算并保存非空的 next_renewal。
     public void update(Subscription s) {
         validate(s);
         s.setName(s.getName().trim());

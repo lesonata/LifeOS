@@ -18,7 +18,7 @@ import lifeos.service.SpendService;
 import lifeos.service.StatsService;
 
 // 模块负责人：成员B（月度支出界面）
-// 顶部展示当前月"已支出(实际)"与"应支出(计划)"两个模块；支持删除某月记录。
+// 顶部展示当前月"已支出(实际)"与"计划扣费(估算)"两个模块；支持删除某月记录。
 public class SpendPanel extends JPanel {
     private final SpendService service = new SpendService();
     private final StatsService statsService = new StatsService();

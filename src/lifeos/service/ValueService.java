@@ -35,13 +35,13 @@ public class ValueService {
         int charges = DateUtil.renewals(s.getStartDate(), s.getCycle(), s.getStartDate(), to).size();
         r.totalSpent = charges * s.getPrice();
         r.singleCost = r.count > 0 ? r.totalSpent / r.count : null;
-        // 已结束的订阅不再产生未来费用，可省为0。
-        r.monthlySaving = s.isEnded() ? 0 : s.monthlyCost();
-        r.yearlySaving = s.isEnded() ? 0 : s.monthlyCost() * 12;
+        // 未启用或已结束的订阅不再产生未来费用，理论可省为 0。
+        r.monthlySaving = (!s.isActive() || s.isEnded()) ? 0 : s.monthlyCost();
+        r.yearlySaving = (!s.isActive() || s.isEnded()) ? 0 : s.monthlyCost() * 12;
         return r;
     }
 
-    // 性价比排行：保留已取消订阅（标记状态），未使用排前，其余按单次成本从高到低。
+    // 性价比排行：包含所有已启用订阅（含已过结束日的订阅，由界面标记状态），无期间记录的排前，其余按单次成本从高到低。
     public List<ValueRow> ranking() {
         List<ValueRow> rows = new ArrayList<>();
         for (Subscription s : subDao.list()) {

@@ -11,14 +11,17 @@ public class SpendService {
     private final MonthlySpendDao dao = new MonthlySpendDao();
 
     public void save(String ym, double amount, String note) {
+        if (ym == null || ym.trim().isEmpty())
+            throw new IllegalArgumentException("月份格式应为 yyyy-MM");
+        String normalizedYm = ym.trim();
         try {
-            YearMonth.parse(ym);
+            YearMonth.parse(normalizedYm);
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("月份格式应为 yyyy-MM");
         }
         if (!Double.isFinite(amount) || amount < 0)
             throw new IllegalArgumentException("金额必须是有限的非负数");
-        dao.upsert(ym, amount, note == null ? "" : note);
+        dao.upsert(normalizedYm, amount, note == null ? "" : note);
     }
 
     public List<MonthlySpend> list() {

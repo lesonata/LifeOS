@@ -30,6 +30,7 @@ public class ValuePanel extends JPanel {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
+    private boolean loading = false; // 重新填充下拉框时暂停触发查询，避免重复访问数据库
 
     public ValuePanel() {
         setLayout(new BorderLayout());
@@ -81,15 +82,22 @@ public class ValuePanel extends JPanel {
                 return this;
             }
         });
-        combo.addActionListener(e -> loadSelected());
+        combo.addActionListener(e -> {
+            if (!loading) loadSelected();
+        });
         reload();
     }
 
     public void refresh() { reload(); }
 
     private void reload() {
-        combo.removeAllItems();
-        for (Subscription s : subService.list()) combo.addItem(s);
+        loading = true;
+        try {
+            combo.removeAllItems();
+            for (Subscription s : subService.list()) combo.addItem(s);
+        } finally {
+            loading = false;
+        }
         model.setRowCount(0);
         if (combo.getItemCount() == 0) {
             loadSelected();

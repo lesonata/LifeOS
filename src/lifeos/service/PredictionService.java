@@ -8,7 +8,7 @@ import lifeos.util.Regression;
 
 // 模块负责人：组长（A/B 双口径预测 / 3-6-12 个月）
 // 历史序列由订阅自动推算（含已取消订阅结束日前的费用），随结束日变化。
-// A=未来已登记且未取消订阅的计划支出；B=对历史推算序列回归外推。
+// A=未来已启用订阅的计划支出（按结束日截断）；B=对历史推算序列回归外推。
 public class PredictionService {
     private final StatsService statsService = new StatsService();
 
@@ -21,7 +21,7 @@ public class PredictionService {
         return out;
     }
 
-    // A 口径：未来 months 个月计划支出合计（不含已取消）。
+    // A 口径：未来 months 个月计划支出合计（按结束日截断，已结束的不计入）。
     public double planTotal(int months) {
         double sum = 0;
         for (int i = 1; i <= months; i++) sum += statsService.planForMonth(YearMonth.now().plusMonths(i));

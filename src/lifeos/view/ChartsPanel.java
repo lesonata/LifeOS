@@ -68,7 +68,13 @@ public class ChartsPanel extends JPanel {
         List<String> labels = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         for (Object[] r : agg) {
-            labels.add(((String) r[0]).substring(2));
+            String raw = (String) r[0];
+            if (raw.contains("~")) {
+                String[] parts = raw.split("~");
+                labels.add(parts[0].substring(2) + "~" + parts[1].substring(2));
+            } else {
+                labels.add(raw.substring(2));
+            }
             values.add((double) r[1]);
         }
         bar.setData(labels, values, Integer.MAX_VALUE);

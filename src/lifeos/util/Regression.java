@@ -1,7 +1,7 @@
 package lifeos.util;
 
 // 模块负责人：组长（最小二乘一元线性回归 / 预测算法）
-// 对历史月支出 y（x=1..n）拟合 y = a + b*x，用于 B 口径趋势预测。
+// 对历史已完成月份的支出序列 y（x=1..n）拟合 y = a + b*x，用于 B 口径趋势预测。
 public class Regression {
 
     // 返回 {a, b}；样本不足 2 个返回 null。
